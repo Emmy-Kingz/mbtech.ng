@@ -14,7 +14,6 @@
     "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes"
   },
   "dependencies": {
-    "@emailjs/browser": "^5.0.3",
     "firebase": "^13.5.1",
     "lucide": "^1.94.0",
     "lucide-react": "^1.94.0",

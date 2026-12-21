@@ -1,13 +1,12 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
         import { 
             LayoutDashboard, Users, ShoppingBag, Mail, Lock, LogOut, Check,
             ShieldAlert, Loader2, CreditCard, Search, Phone, MapPin,
-            Clock, Package, CheckCircle, XCircle, Send, ShieldCheck,
-            Download, UploadCloud, ChevronLeft, ChevronRight, Kanban, Plus, Settings,
-            Bold, Italic, Underline, Link, HelpCircle, FileText, Trash2
+            Clock, Package, CheckCircle, XCircle, ShieldCheck,
+            ChevronLeft, ChevronRight, Kanban, Plus,
+            Trash2
         } from 'lucide-react';
-import emailjs from '@emailjs/browser';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase.js';
@@ -17,116 +16,6 @@ import '../styles/admin.css';
 
 const appId = APP_ID;
 
-
-        // --- ENCRYPTION HELPERS ---
-        const safeDecode = (str) => {
-            try { return str ? atob(str) : ''; } catch (e) { return ''; }
-        };
-
-        // --- TEMPLATES ---
-        const getMbtechTemplate = (customerName) => `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
-<head>
-  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="x-apple-disable-message-reformatting" />
-  <title>Welcome to MBTECH NG</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <style type="text/css">
-    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
-    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse !important; }
-    img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
-    body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #f8fafc; font-family: 'Plus Jakarta Sans', Helvetica, Arial, sans-serif; }
-    .email-container { max-width: 600px !important; margin: 0 auto !important; width: 100% !important; }
-    .content-block { padding: 40px 30px !important; }
-    @media screen and (max-width: 600px) {
-      .content-block { padding: 30px 20px !important; }
-      .mobile-center { text-align: center !important; }
-      .button-full { display: block !important; width: 100% !important; margin-bottom: 12px !important; text-align: center !important; }
-      .h1 { font-size: 26px !important; }
-    }
-  </style>
-</head>
-<body style="background-color: #f8fafc; margin: 0; padding: 0;">
-  <div style="display: none; max-height: 0px; overflow: hidden;">
-    Welcome to MBTECH NG. Explore our premium digital solutions and professional tech academy.
-  </div>
-  <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8fafc;">
-    <tr>
-      <td align="center" style="padding: 20px 0;">
-        <table border="0" cellpadding="0" cellspacing="0" width="600" class="email-container" style="background-color: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-          <tr>
-            <td align="center" style="background-color: #0f172a; padding: 35px 20px; background-image: linear-gradient(to bottom right, #0f172a, #1e293b);">
-              <div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: -1px;">MBTECH <span style="color: #3b82f6;">NG</span></div>
-              <div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 2px; margin-top: 6px;">Digital Solutions & Academy</div>
-            </td>
-          </tr>
-          <tr>
-            <td class="content-block" style="padding: 45px 40px; background-color: #ffffff;">
-              <h1 class="h1" style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 28px; font-weight: 800; color: #0f172a; margin: 0 0 15px 0; line-height: 1.2;">
-                Hello, <span style="color: #2563eb;">${customerName}</span>!
-              </h1>
-              <p style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 16px; color: #475569; margin: 0 0 25px 0; line-height: 1.6;">
-                We're excited to have you on board. At <strong>MBTECH NG</strong>, we bridge the gap between ideas and digital reality. From high-end software development to professional training, we provide the tools you need to thrive in the modern economy.
-              </p>
-              <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 35px; background-color: #f8fafc; border-radius: 12px; border: 1px solid #f1f5f9;">
-                <tr>
-                  <td style="padding: 25px;">
-                    <h3 style="margin: 0 0 15px 0; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 14px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 1px;">Our Core Offerings:</h3>
-                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
-                      <tr>
-                        <td style="padding-bottom: 12px; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 15px; color: #1e293b;"><strong>Digital Solutions:</strong> Web and Mobile Development, Strategic Branding, and Digital Marketing.</td>
-                      </tr>
-                      <tr>
-                        <td style="padding-bottom: 12px; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 15px; color: #1e293b;"><strong>Tech Academy:</strong> Professional courses in Web Development, Data Science, and UI/UX Design.</td>
-                      </tr>
-                      <tr>
-                        <td style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 15px; color: #1e293b;"><strong>Tech Store:</strong> Premium laptops, gadgets, and sustainable solar energy solutions.</td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
-              <div style="text-align: center; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 30px 20px; margin-bottom: 30px;">
-                <h2 style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 10px 0;">Have a Project in Mind?</h2>
-                <p style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 15px; color: #64748b; margin: 0 0 20px 0;">Speak with our consultants today to receive a custom roadmap for your business or career goals.</p>
-                <table border="0" cellpadding="0" cellspacing="0" align="center">
-                  <tr>
-                    <td align="center" style="border-radius: 8px; background-color: #2563eb;">
-                      <a href="https://mbtech.com.ng/#connect" target="_blank" style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 16px; font-weight: 700; color: #ffffff; text-decoration: none; padding: 16px 35px; display: inline-block; border-radius: 8px;">Book a Free Consultation</a>
-                    </td>
-                  </tr>
-                </table>
-              </div>
-              <p style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 14px; color: #94a3b8; text-align: center; line-height: 1.5; margin: 0;">
-                Prefer a direct conversation? <a href="https://wa.me/2347084672771" style="color: #2563eb; text-decoration: none; font-weight: 600;">Message us on WhatsApp</a>
-              </p>
-            </td>
-          </tr>
-          <tr>
-            <td style="background-color: #f8fafc; padding: 40px 20px; border-top: 1px solid #e2e8f0; text-align: center;">
-              <p style="margin: 0 0 25px 0;">
-                <a href="https://facebook.com/mbtech.ng" style="text-decoration: none; margin: 0 8px;"><img src="https://cdn-icons-png.flaticon.com/32/733/733547.png" width="22" height="22" alt="Facebook" /></a>
-                <a href="https://instagram.com/mbtech_ng" style="text-decoration: none; margin: 0 8px;"><img src="https://cdn-icons-png.flaticon.com/32/2111/2111463.png" width="22" height="22" alt="Instagram" /></a>
-                <a href="https://linkedin.com/company/mbtech-ng" style="text-decoration: none; margin: 0 8px;"><img src="https://cdn-icons-png.flaticon.com/32/3536/3536505.png" width="22" height="22" alt="LinkedIn" /></a>
-                <a href="https://tiktok.com/@mbtech_ng" style="text-decoration: none; margin: 0 8px;"><img src="https://cdn-icons-png.flaticon.com/32/3046/3046121.png" width="22" height="22" alt="TikTok" /></a>
-              </p>
-              <p style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 12px; color: #94a3b8; margin: 0 0 10px 0; line-height: 1.6;">
-                You are receiving this because you signed up at <a href="https://mbtech.com.ng" style="color: #3b82f6; text-decoration: none;">mbtech.com.ng</a>.<br />
-                Ikorodu, Lagos, Nigeria.
-              </p>
-              <p style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; color: #cbd5e1; margin: 0;">
-                &copy; 2026 Mesobest Technology NG. All rights reserved. <br />
-                <a href="mailto:support@mbtech.com.ng?subject=Unsubscribe%20Request" style="color: #94a3b8; text-decoration: underline;">Unsubscribe</a>
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
 
         // --- COMPONENTS ---
         function Toast({ message, type, onClose }) {
@@ -140,63 +29,6 @@ const appId = APP_ID;
                     </div>
                 </div>
             );
-        }
-
-        function RichTextEditor({ value, onChange }) {
-            const editorRef = useRef(null);
-            
-            useEffect(() => {
-                if (editorRef.current && !editorRef.current.innerHTML && value) {
-                    editorRef.current.innerHTML = value;
-                }
-            }, []);
-
-            const handleInput = () => {
-                onChange(editorRef.current.innerHTML);
-            };
-
-            const execCmd = (cmd, arg = null) => {
-                document.execCommand(cmd, false, arg);
-                editorRef.current.focus();
-                handleInput();
-            };
-
-            const insertVar = (variable) => {
-                const text = `{{${variable}}}`;
-                if (document.queryCommandSupported('insertText')) {
-                    document.execCommand('insertText', false, text);
-                } else {
-                    const selection = window.getSelection();
-                    if (!selection.rangeCount) return;
-                    const range = selection.getRangeAt(0);
-                    range.deleteContents();
-                    range.insertNode(document.createTextNode(text));
-                }
-                handleInput();
-            };
-
-            return (
-                <div className="border border-slate-200 bg-white rounded-xl overflow-hidden flex flex-col flex-1 min-h-[250px] shadow-sm">
-                    <div className="bg-slate-50 border-b border-slate-200 p-2 flex gap-2 flex-wrap items-center">
-                        <button type="button" onClick={() => execCmd('bold')} className="p-2 hover:bg-slate-200 rounded-lg text-slate-700 transition-colors" title="Bold"><Bold size={16}/></button>
-                        <button type="button" onClick={() => execCmd('italic')} className="p-2 hover:bg-slate-200 rounded-lg text-slate-700 transition-colors" title="Italic"><Italic size={16}/></button>
-                        <button type="button" onClick={() => execCmd('underline')} className="p-2 hover:bg-slate-200 rounded-lg text-slate-700 transition-colors" title="Underline"><Underline size={16}/></button>
-                        <div className="w-px h-5 bg-slate-300 mx-1"></div>
-                        <button type="button" onClick={() => {const url = prompt('Enter link URL (e.g. https://mbtech.com.ng):'); if(url) execCmd('createLink', url);}} className="p-2 hover:bg-slate-200 rounded-lg text-slate-700 transition-colors" title="Insert Link"><Link size={16}/></button>
-                        <div className="w-px h-5 bg-slate-300 mx-1"></div>
-                        <span className="text-[10px] uppercase font-bold text-slate-400 mr-1">Insert Tags:</span>
-                        <button type="button" onClick={() => insertVar('to_name')} className="px-2.5 py-1.5 bg-brand-blue/10 text-brand-blue text-xs font-bold rounded-lg hover:bg-brand-blue/20 transition-colors">+ Name</button>
-                        <button type="button" onClick={() => insertVar('to_email')} className="px-2.5 py-1.5 bg-brand-orange/10 text-brand-orange text-xs font-bold rounded-lg hover:bg-brand-orange/20 transition-colors">+ Email</button>
-                    </div>
-                    <div 
-                        ref={editorRef}
-                        contentEditable
-                        onInput={handleInput}
-                        onBlur={handleInput}
-                        className="p-4 flex-1 outline-none text-sm text-slate-700 overflow-y-auto prose max-w-none"
-                    />
-                </div>
-            )
         }
 
         function GlobalFooter() {
@@ -436,20 +268,6 @@ const appId = APP_ID;
             const [selectedOrder, setSelectedOrder] = useState(null);
             const [selectedCustomer, setSelectedCustomer] = useState(null);
             
-            // Email Campaign State
-            const [selectedEmails, setSelectedEmails] = useState(new Set());
-            const [campaignSubject, setCampaignSubject] = useState('');
-            const [campaignBody, setCampaignBody] = useState('');
-            const [campaignMode, setCampaignMode] = useState('editor'); // 'editor' or 'template'
-            const [sendingCampaign, setSendingCampaign] = useState(false);
-
-            const [emailJsConfig, setEmailJsConfig] = useState({
-                publicKey: safeDecode(localStorage.getItem('mbtech_emailjs_pk')),
-                serviceId: safeDecode(localStorage.getItem('mbtech_emailjs_sid')),
-                templateId: safeDecode(localStorage.getItem('mbtech_emailjs_tid'))
-            });
-            const [isConfiguringEmail, setIsConfiguringEmail] = useState(false);
-
             useEffect(() => {
                 const unsubscribe = onAuthStateChanged(auth, (user) => {
                     isAdminUser(user).then((ok) => {
@@ -601,95 +419,7 @@ const appId = APP_ID;
                         createdAt: serverTimestamp()
                     });
                     showToast('Note added successfully');
-                } catch(e) { showToast('Error adding note', 'error'); }
-            };
-
-            const saveEmailConfig = (e) => {
-                e.preventDefault();
-                localStorage.setItem('mbtech_emailjs_pk', btoa(emailJsConfig.publicKey));
-                localStorage.setItem('mbtech_emailjs_sid', btoa(emailJsConfig.serviceId));
-                localStorage.setItem('mbtech_emailjs_tid', btoa(emailJsConfig.templateId));
-                setIsConfiguringEmail(false);
-                showToast("Email keys successfully encrypted and saved locally.");
-            };
-
-            const loadDemoKeys = () => {
-                setEmailJsConfig({
-                    publicKey: 'aBcD1eF2gH3iJ4kL5',
-                    serviceId: 'service_abc123',
-                    templateId: 'template_xyz789'
-                });
-                showToast('Sample format loaded. Replace with actual keys.', 'info');
-            };
-
-            const handleSendCampaign = async () => {
-                if (selectedEmails.size === 0) { showToast("Select at least one customer", "error"); return; }
-                if (!emailJsConfig.publicKey || !emailJsConfig.serviceId || !emailJsConfig.templateId) {
-                    showToast("Please configure your EmailJS settings first.", "error");
-                    setIsConfiguringEmail(true);
-                    return;
-                }
-                if (!campaignSubject) {
-                    showToast("A Subject Line is required.", "error");
-                    return;
-                }
-                if (campaignMode === 'editor' && !campaignBody) {
-                    showToast("Please enter an email message.", "error");
-                    return;
-                }
-
-                setSendingCampaign(true);
-                let successCount = 0;
-                let errorCount = 0;
-                
-                try {
-                    emailjs.init(emailJsConfig.publicKey);
-                    const recipients = Array.from(selectedEmails);
-                    
-                    for (const email of recipients) {
-                        try {
-                            const customer = customers.find(c => c.email === email);
-                            const customerName = customer?.name || 'Valued Customer';
-                            
-                            // Decide HTML injection based on Mode
-                            const htmlBody = campaignMode === 'template' 
-                                ? getMbtechTemplate(customerName)
-                                : campaignBody;
-
-                            await emailjs.send(emailJsConfig.serviceId, emailJsConfig.templateId, {
-                                to_email: email,
-                                to_name: customerName,
-                                subject: campaignSubject,
-                                message: htmlBody, 
-                            });
-                            successCount++;
-                        } catch (err) {
-                            console.error("Failed to send to", email, err);
-                            errorCount++;
-                        }
-                    }
-                    showToast(`Campaign sent: ${successCount} successful, ${errorCount} failed.`);
-                    if (successCount > 0) {
-                        setSelectedEmails(new Set());
-                        setCampaignSubject('');
-                        setCampaignBody('');
-                    }
-                } catch(err) {
-                    showToast("Error initializing EmailJS. Check your keys.", "error");
-                }
-                
-                setSendingCampaign(false);
-            };
-
-            const toggleEmailSelection = (email) => {
-                const newSet = new Set(selectedEmails);
-                if (newSet.has(email)) newSet.delete(email);
-                else newSet.add(email);
-                setSelectedEmails(newSet);
-            };
-            const selectAllEmails = () => {
-                if (selectedEmails.size === customers.length) setSelectedEmails(new Set());
-                else setSelectedEmails(new Set(customers.map(c => c.email)));
+                } catch { showToast('Error adding note', 'error'); }
             };
 
             if (!hasAdminAccess) {
@@ -755,7 +485,6 @@ const appId = APP_ID;
                                 <button onClick={() => setActiveTab('pipeline')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'pipeline' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><Kanban size={20}/> <span className="hidden sm:block md:block">Lead Pipeline</span></button>
                                 <button onClick={() => setActiveTab('orders')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'orders' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><ShoppingBag size={20}/> <span className="hidden sm:block md:block">Sales / Orders</span></button>
                                 <button onClick={() => setActiveTab('customers')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'customers' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><Users size={20}/> <span className="hidden sm:block md:block">Customers</span></button>
-                                <button onClick={() => setActiveTab('campaigns')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'campaigns' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><Mail size={20}/> <span className="hidden sm:block md:block">Broadcasts</span></button>
                             </div>
                         </aside>
 
@@ -896,125 +625,6 @@ const appId = APP_ID;
                                 </div>
                             )}
 
-                            {/* CAMPAIGNS TAB */}
-                            {activeTab === 'campaigns' && (
-                                <div className="space-y-6 animate-in fade-in flex flex-col h-full">
-                                    <div className="flex justify-between items-end">
-                                        <div>
-                                            <h2 className="text-3xl font-extrabold text-slate-900 mb-2">Broadcasts</h2>
-                                            <p className="text-slate-500 text-sm">Send customized bulk emails to your customers utilizing the built-in Rich Text Editor.</p>
-                                        </div>
-                                        <button onClick={() => setIsConfiguringEmail(!isConfiguringEmail)} className="flex items-center gap-2 text-sm font-bold text-slate-600 bg-white px-4 py-2 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-sm"><Settings size={16}/> Email Setup</button>
-                                    </div>
-
-                                    {/* Email Settings Panel */}
-                                    {isConfiguringEmail && (
-                                        <div className="bg-brand-dark p-6 sm:p-8 rounded-[2rem] shadow-lg text-white mb-4 relative overflow-hidden animate-in slide-in-from-top-4">
-                                            <div className="absolute top-0 right-0 p-8 opacity-10"><Settings size={120}/></div>
-                                            <h3 className="font-extrabold text-xl mb-2 relative z-10">Secure EmailJS Setup</h3>
-                                            <p className="text-sm text-slate-300 mb-2 max-w-2xl relative z-10">Configure your custom EmailJS keys below. Data is securely encrypted (Base64) before being stored locally in your browser.</p>
-                                            
-                                            <div className="flex items-center gap-3 bg-slate-800/50 p-4 rounded-xl border border-brand-blue/20 mb-6 text-sm text-blue-100 max-w-3xl relative z-10">
-                                                <HelpCircle className="text-brand-blue shrink-0" size={20}/>
-                                                <p><strong>Want to send fully custom HTML emails without restrictions?</strong> Ensure your EmailJS Template contains <em>only</em> the variable <code>{'{{{message}}}'}</code> (Triple braces). This will permit EmailJS to parse any HTML format you create in the editor below.</p>
-                                            </div>
-                                            
-                                            <form onSubmit={saveEmailConfig} className="grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10">
-                                                <div>
-                                                    <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-2">Public Key</label>
-                                                    <input required type="text" value={emailJsConfig.publicKey} onChange={e=>setEmailJsConfig({...emailJsConfig, publicKey: e.target.value})} placeholder="e.g. oDIT..." className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brand-blue outline-none placeholder:text-slate-600"/>
-                                                </div>
-                                                <div>
-                                                    <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-2">Service ID</label>
-                                                    <input required type="text" value={emailJsConfig.serviceId} onChange={e=>setEmailJsConfig({...emailJsConfig, serviceId: e.target.value})} placeholder="e.g. service_..." className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brand-blue outline-none placeholder:text-slate-600"/>
-                                                </div>
-                                                <div>
-                                                    <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-2">Template ID</label>
-                                                    <input required type="text" value={emailJsConfig.templateId} onChange={e=>setEmailJsConfig({...emailJsConfig, templateId: e.target.value})} placeholder="e.g. template_..." className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm focus:ring-2 focus:ring-brand-blue outline-none placeholder:text-slate-600"/>
-                                                </div>
-                                                <div className="md:col-span-3 flex justify-end gap-3 mt-4">
-                                                    <button type="button" onClick={loadDemoKeys} className="bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-6 rounded-xl transition-colors flex items-center gap-2"><FileText size={16}/> Load Sample Format</button>
-                                                    <button type="submit" className="bg-brand-blue hover:bg-brand-blueHover text-white font-bold py-3 px-6 rounded-xl shadow-md transition-colors flex items-center gap-2"><Lock size={16}/> Encrypt & Save</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    )}
-
-                                    <div className="grid lg:grid-cols-3 gap-8 flex-1">
-                                        <div className="lg:col-span-1 bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6 lg:max-h-[600px] flex flex-col">
-                                            <div className="flex justify-between items-center mb-6">
-                                                <h3 className="font-extrabold text-slate-900">Select Recipients</h3>
-                                                <button onClick={selectAllEmails} className="text-xs font-bold text-brand-blue hover:underline">{selectedEmails.size === customers.length ? 'Deselect All' : 'Select All'}</button>
-                                            </div>
-                                            <div className="flex-1 overflow-y-auto space-y-2 pr-2 hide-scrollbar max-h-64 lg:max-h-full">
-                                                {customers.map((c, i) => (
-                                                    <label key={i} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors">
-                                                        <input type="checkbox" checked={selectedEmails.has(c.email)} onChange={() => toggleEmailSelection(c.email)} className="w-4 h-4 text-brand-blue rounded border-slate-300 focus:ring-brand-blue"/>
-                                                        <div className="overflow-hidden"><p className="text-sm font-bold text-slate-800 truncate">{c.name}</p><p className="text-xs text-slate-500 truncate">{c.email}</p></div>
-                                                    </label>
-                                                ))}
-                                            </div>
-                                        </div>
-                                        <div className="lg:col-span-2 bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col min-h-[500px]">
-                                            <div className="flex items-center justify-between mb-6">
-                                                <h3 className="font-extrabold text-xl text-slate-900">HTML Composer</h3>
-                                                
-                                                {/* Composition Mode Toggle */}
-                                                <div className="flex bg-slate-100 p-1.5 rounded-xl border border-slate-200">
-                                                    <button 
-                                                        onClick={() => setCampaignMode('editor')} 
-                                                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${campaignMode === 'editor' ? 'bg-white text-brand-dark shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                                                    >
-                                                        Rich Text Editor
-                                                    </button>
-                                                    <button 
-                                                        onClick={() => setCampaignMode('template')} 
-                                                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${campaignMode === 'template' ? 'bg-white text-brand-dark shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                                                    >
-                                                        MBTECH Template
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div className="space-y-5 flex-1 flex flex-col">
-                                                <div>
-                                                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Subject Line</label>
-                                                    <input value={campaignSubject} onChange={e => setCampaignSubject(e.target.value)} className="w-full border border-slate-200 bg-slate-50 p-4 rounded-xl font-bold text-slate-900 focus:ring-2 focus:ring-brand-blue outline-none transition-shadow" placeholder="e.g. Special Offer from MBTECH NG!"/>
-                                                </div>
-                                                
-                                                {campaignMode === 'editor' ? (
-                                                    <div className="flex-1 flex flex-col">
-                                                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Email Content (Rich Text)</label>
-                                                        <RichTextEditor value={campaignBody} onChange={setCampaignBody} />
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex-1 flex flex-col">
-                                                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Template Preview</label>
-                                                        <div className="flex-1 border border-slate-200 rounded-xl overflow-hidden bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-                                                            <div className="bg-white shadow-sm border border-slate-100 rounded-2xl p-6 w-full max-w-sm scale-95 opacity-80 pointer-events-none mb-4">
-                                                                <div className="w-full h-12 bg-slate-900 rounded-lg mb-4 flex items-center justify-center"><span className="text-white font-extrabold text-sm">MBTECH NG</span></div>
-                                                                <div className="h-4 bg-slate-200 rounded w-3/4 mb-3"></div>
-                                                                <div className="h-3 bg-slate-100 rounded w-full mb-2"></div>
-                                                                <div className="h-3 bg-slate-100 rounded w-5/6 mb-6"></div>
-                                                                <div className="h-10 bg-brand-blue rounded w-full"></div>
-                                                            </div>
-                                                            <span className="font-extrabold text-brand-blue text-sm uppercase tracking-wider bg-blue-100 px-4 py-2 rounded-full border border-blue-200">
-                                                                Using Standard MBTECH Template
-                                                            </span>
-                                                            <p className="text-xs text-slate-500 mt-3 max-w-xs">The system will dynamically inject the subject and customer name into the predefined HTML structure.</p>
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                            </div>
-                                            <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between border-t border-slate-100 pt-6 gap-4">
-                                                <div className="text-sm font-bold text-slate-500 flex items-center gap-2"><Users size={18} className="text-brand-blue"/> {selectedEmails.size} Recipients Selected</div>
-                                                <button onClick={handleSendCampaign} disabled={sendingCampaign} className="w-full sm:w-auto px-8 py-4 bg-brand-dark text-white rounded-xl font-bold shadow-lg hover:bg-slate-800 transition-all flex items-center justify-center gap-2">{sendingCampaign ? <Loader2 className="animate-spin"/> : <Send size={18}/>} {sendingCampaign ? 'Sending...' : 'Broadcast Now'}</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
                         </main>
                     </div>
                     

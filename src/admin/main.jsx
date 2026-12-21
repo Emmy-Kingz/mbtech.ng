@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
             Loader2, Briefcase, Download, UploadCloud
         } from 'lucide-react';
 import Papa from 'papaparse';
-import { signInAnonymously, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword } from 'firebase/auth';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID } from '../lib/config.js';
@@ -162,7 +162,10 @@ const appId = APP_ID;
             // Restore an existing admin session on refresh; otherwise fall back to anonymous (public stats only).
             useEffect(() => {
                 return onAuthStateChanged(auth, async (u) => {
-                    if (!u) { signInAnonymously(auth).catch(e => console.warn('Background auth error:', e)); return; }
+                    if (!u) {
+                        setHasAdminAccess(false);
+                        return;
+                    }
                     setHasAdminAccess(await isAdminUser(u));
                 });
             }, []);
@@ -235,7 +238,6 @@ const appId = APP_ID;
                     } else {
                         setAuthError(`Unauthorized account (${result.user.email}). Ask the owner to add you to the admins list.`);
                         await auth.signOut();
-                        await signInAnonymously(auth);
                     }
                 } catch (err) {
                     console.error("Google Auth Error:", err);
@@ -268,7 +270,6 @@ const appId = APP_ID;
                     } else {
                         setAuthError(`Unauthorized account (${result.user.email}). Ask the owner to add you to the admins list.`);
                         await auth.signOut();
-                        await signInAnonymously(auth);
                     }
                 } catch (err) {
                     console.error("Email Auth Error:", err);
