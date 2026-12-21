@@ -1,5 +1,5 @@
 import './styles/site.css';
-import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import { registerSW } from 'virtual:pwa-register';
 import { auth } from './lib/firebase.js';
 import { commit } from './lib/store.js';
@@ -41,10 +41,7 @@ function initData() {
   load('products'); load('updates');
   idle(() => ['courses', 'events', 'gigs'].forEach(load));
 }
-// Public catalog is readable without auth under the new rules; anonymous sign-in is only needed
-// for attributing orders, so do not block first paint on it.
 initData();
-signInAnonymously(auth).catch((err) => console.warn('Anonymous auth unavailable:', err.code));
 
 // ---- Controls ----
 const bind = (id, fn, ev = 'input') => $(id)?.addEventListener(ev, fn);

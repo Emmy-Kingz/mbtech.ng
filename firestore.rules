@@ -40,12 +40,12 @@ service cloud.firestore {
 
       // ---------- orders: customers may CREATE (validated) and read their own; admins manage ----------
       match /mbtech_orders/{ref} {
-        allow create: if signedIn()
+        allow create: if
+          (request.resource.data.userId == 'anonymous' || (signedIn() && request.resource.data.userId == request.auth.uid))
           && ref.matches('MB-[A-Z0-9]{6,12}')
           && onlyKeys(['type','userId','customerName','customerEmail','customerPhone','address','items','totalAmount','paymentMethod','status','transactionRef','createdAt'])
           && hasKeys(['type','customerName','customerEmail','customerPhone','items','totalAmount','paymentMethod','status','createdAt'])
           && request.resource.data.type in ['store_order','course_enrollment']
-          && request.resource.data.userId in [request.auth.uid, 'anonymous']
           && str(request.resource.data.customerName, 2, 100)
           && str(request.resource.data.customerEmail, 5, 254)
           && str(request.resource.data.customerPhone, 8, 20)
@@ -64,7 +64,7 @@ service cloud.firestore {
 
       // ---------- leads (talent pool, quick requests): create-only for the public ----------
       match /mbtech_connect_leads/{id} {
-        allow create: if signedIn()
+        allow create: if true
           && onlyKeys(['type','name','email','phone','status','skill','opportunity','createdAt'])
           && request.resource.data.type in ['request','talent']
           && str(request.resource.data.name, 2, 100)
