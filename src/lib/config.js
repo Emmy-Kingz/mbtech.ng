@@ -9,8 +9,6 @@ export const firebaseConfig = {
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || 'mbtechstore-17984.firebasestorage.app',
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '1083008774596',
   appId: env.VITE_FIREBASE_APP_ID || '1:1083008774596:web:110b651c6426116ed43491',
-  databaseURL: env.VITE_FIREBASE_DATABASE_URL || 'https://mbtechstore-17984-default-rtdb.firebaseio.com',
-  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || 'G-213C6T6EJ0',
 };
 
 export const APP_ID = 'mbtech-public-store';
