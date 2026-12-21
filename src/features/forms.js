@@ -1,0 +1,148 @@
+import { addDoc, serverTimestamp } from 'firebase/firestore';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
+import { auth, col } from '../lib/firebase.js';
+import { COLLECTIONS, WHATSAPP_NUM } from '../lib/config.js';
+import { getState, commit } from '../lib/store.js';
+import { toast, openModal, closeModal, withBusy } from '../lib/ui.js';
+import { isEmail, normalizePhone, waLink, storage } from '../lib/utils.js';
+import { track } from '../lib/consent.js';
+
+const $ = (id) => document.getElementById(id);
+const val = (id) => $(id)?.value.trim() ?? '';
+
+/** Friendly Firebase auth errors (the original dumped raw SDK messages into toasts). */
+const AUTH_ERRORS = {
+  'auth/invalid-credential': 'Incorrect email or password.',
+  'auth/wrong-password': 'Incorrect email or password.',
+  'auth/user-not-found': 'No account found with that email.',
+  'auth/email-already-in-use': 'An account with this email already exists. Try signing in.',
+  'auth/weak-password': 'Use a password with at least 8 characters.',
+  'auth/invalid-email': 'Enter a valid email address.',
+  'auth/too-many-requests': 'Too many attempts. Please wait a few minutes and try again.',
+  'auth/network-request-failed': 'Network error. Check your connection and retry.',
+};
+
+export function setAuthMode(login) {
+  commit((st) => { st.authLoginMode = login; });
+  $('authTitle').textContent = login ? 'Welcome Back' : 'Create Account';
+  $('authDesc').textContent = login ? 'Sign in to manage your account and orders' : 'Join MBTECH NG Platform';
+  $('authSubmitBtn').textContent = login ? 'Sign In' : 'Sign Up';
+  $('authToggleText').textContent = login ? "Don't have an account?" : 'Already have an account?';
+  $('authToggleBtn').textContent = login ? 'Register now' : 'Sign In';
+  $('authName').classList.toggle('hidden-safely', login);
+  $('authName').required = !login;
+}
+
+export const logout = async () => { await signOut(auth); toast('Logged out successfully'); };
+
+export function initForms() {
+  // ---- Auth ----
+  $('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = val('authEmail');
+    const pass = $('authPass').value;
+    const name = val('authName');
+    if (!isEmail(email)) return toast('Enter a valid email address.', 'error');
+    if (!getState().authLoginMode && pass.length < 8) return toast('Use a password with at least 8 characters.', 'error');
+    await withBusy($('authSubmitBtn'), 'Processing…', async () => {
+      try {
+        if (getState().authLoginMode) await signInWithEmailAndPassword(auth, email, pass);
+        else {
+          await createUserWithEmailAndPassword(auth, email, pass);
+          if (name) await addDoc(col(COLLECTIONS.users), { email, name, createdAt: serverTimestamp() }).catch(() => {});
+          track('sign_up');
+        }
+        closeModal('authModal');
+        e.target.reset();
+        toast(getState().authLoginMode ? 'Welcome back!' : 'Account created!');
+      } catch (err) {
+        toast(AUTH_ERRORS[err.code] || 'Something went wrong. Please try again.', 'error');
+      }
+    });
+  });
+
+  // Password reset (new): the original had no way to recover an account.
+  $('authForgotBtn')?.addEventListener('click', async () => {
+    const email = val('authEmail');
+    if (!isEmail(email)) return toast('Enter your email above first, then tap "Forgot password".', 'error');
+    try { await sendPasswordResetEmail(auth, email); } catch { /* do not reveal whether the account exists */ }
+    toast('If that account exists, a reset link is on its way.');
+  });
+
+  // ---- Quick request ----
+  $('req-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = val('req-name'); const phone = normalizePhone(val('req-phone')); const desc = val('req-desc');
+    if (name.length < 2) return toast('Please enter your name.', 'error');
+    if (!phone) return toast('Enter a valid Nigerian phone number.', 'error');
+    if (desc.length < 10) return toast('Tell us a little more about what you need.', 'error');
+    await withBusy(e.target.querySelector('button[type="submit"]'), 'Sending…', async () => {
+      try {
+        await addDoc(col(COLLECTIONS.leads), { type: 'request', name, phone, opportunity: desc, status: 'Pending', createdAt: serverTimestamp() });
+      } catch (err) { console.warn('Lead save failed:', err.code || err.message); }
+      track('generate_lead', { lead_type: 'request' });
+      e.target.reset();
+      closeModal('requestModal');
+      toast('Request logged! Opening WhatsApp…');
+      window.location.href = waLink(WHATSAPP_NUM, `Hello! Request from ${name} (${phone}):\n${desc}`);
+    });
+  });
+
+  // ---- Talent pool ----
+  $('tf-skill').addEventListener('change', (e) => {
+    const other = e.target.value === 'Other';
+    $('tf-custom-skill').classList.toggle('hidden-safely', !other);
+    $('tf-custom-skill').required = other;
+  });
+  $('talent-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = val('tf-name'); const email = val('tf-email'); const phone = normalizePhone(val('tf-phone'));
+    if (name.length < 2) return toast('Please enter your full name.', 'error');
+    if (!isEmail(email)) return toast('Enter a valid email address.', 'error');
+    if (!phone) return toast('Enter a valid Nigerian phone number.', 'error');
+    const raw = val('tf-skill');
+    const skill = raw === 'Other' ? val('tf-custom-skill') : raw;
+    await withBusy(e.target.querySelector('button[type="submit"]'), 'Submitting…', async () => {
+      try {
+        await addDoc(col(COLLECTIONS.leads), { type: 'talent', name, email, phone, status: val('tf-status'), skill, opportunity: val('tf-opportunity'), createdAt: serverTimestamp() });
+        track('generate_lead', { lead_type: 'talent' });
+        openModal('successModal');
+        e.target.reset();
+        clearSelectedGig();
+      } catch (err) {
+        // The original showed "success" even when the save failed, silently losing the lead.
+        console.warn('Talent save failed:', err.code || err.message);
+        toast('We could not save your profile. Please try again or WhatsApp us.', 'error');
+      }
+    });
+  });
+
+  // ---- Contact (honeypot + rate limit, as before) ----
+  $('contactForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    if (f.get('honeypot')) return;
+    const last = storage.get('mbtech.lastContact', 0);
+    if (Date.now() - last < 60000) return toast('Please wait a minute before sending another message.', 'error');
+    if (!isEmail(f.get('email'))) return toast('Enter a valid email address.', 'error');
+    storage.set('mbtech.lastContact', Date.now());
+    const msg = `*New Website Inquiry*\nName: ${f.get('name')}\nEmail: ${f.get('email')}\nSubject: ${f.get('subject')}\nMessage: ${f.get('message')}`;
+    window.open(waLink(WHATSAPP_NUM, msg), '_blank', 'noopener');
+    e.target.reset();
+  });
+}
+
+export function applyGig(id) {
+  const g = getState().data.gigs.find((x) => x.id === id);
+  if (!g) return;
+  $('tf-opportunity').value = g.title;
+  $('selectedGigTitle').textContent = g.title;
+  $('selectedGigAlert').classList.remove('hidden-safely');
+  const y = $('talent-form').getBoundingClientRect().top + window.scrollY - 80;
+  window.scrollTo({ top: y, behavior: 'smooth' });
+}
+
+export function clearSelectedGig() {
+  $('selectedGigAlert').classList.add('hidden-safely');
+  $('tf-opportunity').value = 'General Talent Pool';
+}

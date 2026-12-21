@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// MBTECH NG - Firestore security rules.
+// Data lives under artifacts/mbtech-public-store/public/data/<collection>/<doc>.
+// Deploy:  firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function isRealUser() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+
+    // Admin = a real (non-anonymous) account that has a doc in /admins/<uid> OR an `admin: true` custom claim.
+    // The client-side email allowlist the old admin.html used is NOT a security control; this is.
+    function isAdmin() {
+      return isRealUser() && (
+        request.auth.token.get('admin', false) == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function onlyKeys(allowed) { return request.resource.data.keys().hasOnly(allowed); }
+    function hasKeys(required) { return request.resource.data.keys().hasAll(required); }
+
+    // ---------- admin roster (managed manually in the Firebase console) ----------
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;   // lets the admin UI confirm its own role
+      allow list, write: if false;
+    }
+
+    match /artifacts/mbtech-public-store/public/data {
+
+      // ---------- public catalog: anyone reads, only admins write ----------
+      match /mbtech_products/{id} { allow read: if true; allow write: if isAdmin(); }
+      match /mbtech_courses/{id}  { allow read: if true; allow write: if isAdmin(); }
+      match /mbtech_updates/{id}  { allow read: if true; allow write: if isAdmin(); }
+      match /mbtech_events/{id}   { allow read: if true; allow write: if isAdmin(); }
+      match /mbtech_gigs/{id}     { allow read: if true; allow write: if isAdmin(); }
+
+      // ---------- orders: customers may CREATE (validated) and read their own; admins manage ----------
+      match /mbtech_orders/{ref} {
+        allow create: if signedIn()
+          && ref.matches('MB-[A-Z0-9]{6,12}')
+          && onlyKeys(['type','userId','customerName','customerEmail','customerPhone','address','items','totalAmount','paymentMethod','status','transactionRef','createdAt'])
+          && hasKeys(['type','customerName','customerEmail','customerPhone','items','totalAmount','paymentMethod','status','createdAt'])
+          && request.resource.data.type in ['store_order','course_enrollment']
+          && request.resource.data.userId in [request.auth.uid, 'anonymous']
+          && str(request.resource.data.customerName, 2, 100)
+          && str(request.resource.data.customerEmail, 5, 254)
+          && str(request.resource.data.customerPhone, 8, 20)
+          && (!('address' in request.resource.data) || str(request.resource.data.address, 0, 500))
+          && request.resource.data.items is list
+          && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 50
+          && request.resource.data.totalAmount is number
+          && request.resource.data.totalAmount > 0 && request.resource.data.totalAmount < 1000000000
+          && request.resource.data.paymentMethod in ['paystack','whatsapp']
+          // The browser can never self-declare "Paid": only the verified Paystack webhook (Admin SDK) does.
+          && request.resource.data.status in ['Awaiting Payment','Pending WhatsApp']
+          && request.resource.data.createdAt == request.time;
+        allow get, list: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+        allow update, delete: if isAdmin();
+      }
+
+      // ---------- leads (talent pool, quick requests): create-only for the public ----------
+      match /mbtech_connect_leads/{id} {
+        allow create: if signedIn()
+          && onlyKeys(['type','name','email','phone','status','skill','opportunity','createdAt'])
+          && request.resource.data.type in ['request','talent']
+          && str(request.resource.data.name, 2, 100)
+          && str(request.resource.data.phone, 8, 20)
+          && (!('email' in request.resource.data) || str(request.resource.data.email, 5, 254))
+          && (!('opportunity' in request.resource.data) || str(request.resource.data.opportunity, 0, 2000))
+          && (!('skill' in request.resource.data) || str(request.resource.data.skill, 0, 120))
+          && request.resource.data.createdAt == request.time;
+        allow read, update, delete: if isAdmin();
+      }
+
+      // ---------- registered users' profile stubs ----------
+      match /mbtech_users/{id} {
+        allow create: if isRealUser()
+          && onlyKeys(['email','name','createdAt'])
+          && str(request.resource.data.name, 1, 100)
+          && request.resource.data.email == request.auth.token.email;
+        allow read, update, delete: if isAdmin();
+      }
+
+      // ---------- internal CRM notes ----------
+      match /mbtech_crm_notes/{id} { allow read, write: if isAdmin(); }
+    }
+
+    // Default: deny everything else.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

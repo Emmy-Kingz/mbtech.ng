@@ -1,0 +1,84 @@
+import './styles/site.css';
+import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+import { registerSW } from 'virtual:pwa-register';
+import { auth } from './lib/firebase.js';
+import { commit } from './lib/store.js';
+import { refreshIcons } from './lib/ui.js';
+import { debounce } from './lib/utils.js';
+import { initConsent } from './lib/consent.js';
+import { load } from './features/catalog.js';
+import { handleRoute } from './features/router.js';
+import { initActions } from './features/actions.js';
+import { initForms, setAuthMode } from './features/forms.js';
+import { Assistant } from './features/assistant.js';
+
+const $ = (id) => document.getElementById(id);
+
+// ---- Broken images fall back to the logo (replaces per-image inline onerror) ----
+document.addEventListener('error', (e) => {
+  const t = e.target;
+  if (t.tagName === 'IMG' && !t.dataset.failed) { t.dataset.failed = '1'; t.src = '/logo.png'; }
+}, true);
+
+// ---- Auth-aware nav ----
+function paintAuth(u) {
+  const authed = !!u && !u.isAnonymous;
+  for (const [view, btn, email, flex] of [['nav-user-view', 'nav-login-btn', 'nav-user-email', true], ['mobile-user-view', 'mobile-login-btn', 'mobile-user-email', true]]) {
+    const v = $(view); const b = $(btn);
+    if (!v || !b) continue;
+    v.classList.toggle('hidden-safely', !authed);
+    v.classList.toggle('flex', authed && flex);
+    b.classList.toggle('hidden-safely', authed);
+    if (authed) $(email).textContent = u.email || '';
+  }
+  if (authed && $('co-email') && !$('co-email').value) $('co-email').value = u.email;
+}
+onAuthStateChanged(auth, (u) => { commit((st) => { st.user = u; }); paintAuth(u); });
+
+// ---- Data: essentials immediately, the rest when idle (no more fixed 2.5s timer) ----
+const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+function initData() {
+  load('products'); load('updates');
+  idle(() => ['courses', 'events', 'gigs'].forEach(load));
+}
+// Public catalog is readable without auth under the new rules; anonymous sign-in is only needed
+// for attributing orders, so do not block first paint on it.
+initData();
+signInAnonymously(auth).catch((err) => console.warn('Anonymous auth unavailable:', err.code));
+
+// ---- Controls ----
+const bind = (id, fn, ev = 'input') => $(id)?.addEventListener(ev, fn);
+bind('store-search', debounce((e) => commit((st) => { st.filters.store.q = e.target.value; })));
+bind('store-sort', (e) => commit((st) => { st.filters.store.sort = e.target.value; }), 'change');
+bind('course-search', debounce((e) => commit((st) => { st.filters.course.q = e.target.value; })));
+
+// ---- Animated counters ----
+function initCounters() {
+  const els = document.querySelectorAll('.counter');
+  if (!els.length) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    const el = en.target; const target = +el.dataset.target; io.unobserve(el);
+    if (reduce) return (el.textContent = target);
+    const t0 = performance.now();
+    const tick = (t) => { const p = Math.min(1, (t - t0) / 1600); el.textContent = Math.round(target * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }), { threshold: 0.5 });
+  els.forEach((c) => io.observe(c));
+}
+
+// ---- Boot ----
+window.mbtechBot = new Assistant();
+initActions();
+initForms();
+setAuthMode(true);
+initConsent();
+window.addEventListener('hashchange', handleRoute);
+window.addEventListener('scroll', () => $('navbar')?.classList.toggle('shadow-md', scrollY > 50), { passive: true });
+$('current-year').textContent = new Date().getFullYear();
+refreshIcons();
+handleRoute();
+initCounters();
+
+registerSW({ immediate: true });
