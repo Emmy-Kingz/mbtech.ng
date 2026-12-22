@@ -4,10 +4,10 @@ import { createRoot } from 'react-dom/client';
             LayoutDashboard, Store as StoreIcon, Calendar as Event, FileText as Info, 
             BookOpen as Course, Users, Settings, Plus, Edit, Trash2 as Delete, X as Close, 
             LogOut, Lock, Check, RefreshCcw as Sync, MapPin as Location, Phone, Mail, ShieldAlert,
-            Loader2, Briefcase, Download, UploadCloud
+            Loader2, Briefcase, Download, UploadCloud, Search
         } from 'lucide-react';
 import Papa from 'papaparse';
-import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID } from '../lib/config.js';
@@ -139,6 +139,7 @@ const appId = APP_ID;
             const [authError, setAuthError] = useState('');
             const [activeTab, setActiveTab] = useState('dashboard');
             const [toast, setToast] = useState(null);
+            const [adminSearch, setAdminSearch] = useState('');
             
             // Data State
             const [data, setData] = useState({ courses: [], store: [], info: [], connect: [], events: [], gigs: [] });
@@ -172,6 +173,11 @@ const appId = APP_ID;
 
             // Fetch Realtime Data from Firestore
             useEffect(() => {
+                if (!hasAdminAccess) {
+                    setSyncProgress(0);
+                    setIsSyncing(false);
+                    return undefined;
+                }
                 const unsubscribes = [];
                 let loadedCount = 0;
                 const totalCollections = 6;
@@ -237,7 +243,7 @@ const appId = APP_ID;
                         setAuthError('');
                     } else {
                         setAuthError(`Unauthorized account (${result.user.email}). Ask the owner to add you to the admins list.`);
-                        await auth.signOut();
+                        await signOut(auth);
                     }
                 } catch (err) {
                     console.error("Google Auth Error:", err);
@@ -269,7 +275,7 @@ const appId = APP_ID;
                         setAuthError('');
                     } else {
                         setAuthError(`Unauthorized account (${result.user.email}). Ask the owner to add you to the admins list.`);
-                        await auth.signOut();
+                        await signOut(auth);
                     }
                 } catch (err) {
                     console.error("Email Auth Error:", err);
@@ -282,7 +288,8 @@ const appId = APP_ID;
                 setIsAuthenticating(false);
             };
 
-            const handleLogout = () => { 
+            const handleLogout = async () => {
+                await signOut(auth);
                 setHasAdminAccess(false); 
                 setShowLoginForm(false); 
                 setEmail(''); 
@@ -290,6 +297,18 @@ const appId = APP_ID;
             };
 
             const showToast = (message, type = 'success') => setToast({ message, type });
+
+            const filterAdminItems = (items, fields) => {
+                const term = adminSearch.trim().toLowerCase();
+                if (!term) return items;
+                return items.filter((item) => fields.some((field) => String(item[field] ?? '').toLowerCase().includes(term)));
+            };
+            const filteredStore = filterAdminItems(data.store, ['name', 'category', 'type']);
+            const filteredGigs = filterAdminItems(data.gigs, ['title', 'type', 'location', 'status']);
+            const filteredEvents = filterAdminItems(data.events, ['title', 'location', 'status', 'date']);
+            const filteredInfo = filterAdminItems(data.info, ['title', 'category', 'excerpt', 'author']);
+            const filteredCourses = filterAdminItems(data.courses, ['title', 'category', 'duration', 'level']);
+            const filteredLeads = filterAdminItems(data.connect, ['name', 'email', 'phone', 'status', 'skill', 'opportunity']);
 
             // Universal CRUD Handler
             const handleSave = async (e, tabName, setModalOpen, extraData = {}) => {
@@ -639,6 +658,19 @@ const appId = APP_ID;
                                 <span>{syncProgress}%</span>
                             </div>
                         )}
+
+                        {activeTab !== 'dashboard' && (
+                            <div className="relative mb-6">
+                                <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <input
+                                    type="search"
+                                    value={adminSearch}
+                                    onChange={(e) => setAdminSearch(e.target.value)}
+                                    placeholder="Search this workspace..."
+                                    className="w-full pl-11 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                                />
+                            </div>
+                        )}
                         
                         {/* DASHBOARD */}
                         {activeTab === 'dashboard' && (
@@ -695,7 +727,7 @@ const appId = APP_ID;
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
-                                                {data.store.map(item => (
+                                                {filteredStore.map(item => (
                                                     <tr key={item.id} className="hover:bg-slate-50 transition-colors">
                                                         <td className="p-5 flex items-center gap-4 min-w-[250px]">
                                                             <img src={item.image} alt="" className="w-12 h-12 rounded-xl object-cover bg-slate-100 border border-slate-200 flex-shrink-0" onError={(e) => { e.target.src='https://placehold.co/100?text=IMG' }} />
@@ -747,7 +779,7 @@ const appId = APP_ID;
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {data.gigs.map(gig => {
+                                    {filteredGigs.map(gig => {
                                         let badgeColor = "bg-slate-100 text-slate-700";
                                         if(gig.type?.includes("Intern")) badgeColor = "bg-blue-100 text-blue-700";
                                         if(gig.type?.includes("Freelance")) badgeColor = "bg-purple-100 text-purple-700";
@@ -800,7 +832,7 @@ const appId = APP_ID;
                                     </button>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {data.events.map(event => (
+                                    {filteredEvents.map(event => (
                                         <div key={event.id} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden flex flex-col group hover:shadow-xl transition-all">
                                             <div className="h-48 bg-slate-900 relative overflow-hidden">
                                                 <img src={event.image || 'https://placehold.co/600x400?text=Event'} className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500" />
@@ -843,7 +875,7 @@ const appId = APP_ID;
                                     </button>
                                 </div>
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                    {data.info.map(post => (
+                                    {filteredInfo.map(post => (
                                         <div key={post.id} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6 flex flex-col sm:flex-row gap-6 hover:shadow-lg transition-all group">
                                             <div className="w-full sm:w-40 h-48 sm:h-36 rounded-xl bg-slate-100 flex-shrink-0 overflow-hidden relative">
                                                 <img src={post.image || 'https://placehold.co/400?text=News'} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="" />
@@ -884,7 +916,7 @@ const appId = APP_ID;
                                     </button>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {data.courses.map(course => (
+                                    {filteredCourses.map(course => (
                                         <div key={course.id} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden flex flex-col group hover:shadow-xl transition-all">
                                             <div className="h-48 bg-slate-100 relative overflow-hidden">
                                                 <img src={course.image || 'https://placehold.co/600x400?text=No+Image'} alt={course.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -940,7 +972,7 @@ const appId = APP_ID;
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
-                                                {data.connect.map(lead => (
+                                                {filteredLeads.map(lead => (
                                                     <tr key={lead.id} className="hover:bg-slate-50 transition-colors">
                                                         <td className="p-6 text-sm font-bold text-slate-500 whitespace-nowrap">{lead.createdAt?.seconds ? new Date(lead.createdAt.seconds * 1000).toLocaleDateString() : 'Recent'}</td>
                                                         <td className="p-6 min-w-[200px]">

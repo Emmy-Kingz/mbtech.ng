@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
             LayoutDashboard, Users, ShoppingBag, Mail, Lock, LogOut, Check,
             ShieldAlert, Loader2, CreditCard, Search, Phone, MapPin,
             Clock, Package, CheckCircle, XCircle, ShieldCheck,
-            ChevronLeft, ChevronRight, Kanban, Plus,
+            ChevronLeft, ChevronRight, Kanban, Plus, Download,
             Trash2
         } from 'lucide-react';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
@@ -259,6 +259,7 @@ const appId = APP_ID;
             
             const [orderStatusFilter, setOrderStatusFilter] = useState('all');
             const [orderSearchTerm, setOrderSearchTerm] = useState('');
+            const [customerSearchTerm, setCustomerSearchTerm] = useState('');
             const [orderCurrentPage, setOrderCurrentPage] = useState(1);
             const [customerCurrentPage, setCustomerCurrentPage] = useState(1);
             const ordersPerPage = 10;
@@ -323,6 +324,15 @@ const appId = APP_ID;
                 return Array.from(map.values()).sort((a,b) => (b.date?.seconds || 0) - (a.date?.seconds || 0));
             }, [orders, leads]);
 
+            const filteredCustomers = useMemo(() => {
+                const term = customerSearchTerm.trim().toLowerCase();
+                if (!term) return customers;
+                return customers.filter((customer) =>
+                    [customer.name, customer.email, customer.phone, customer.source]
+                        .some((value) => String(value || '').toLowerCase().includes(term))
+                );
+            }, [customers, customerSearchTerm]);
+
             const filteredOrders = useMemo(() => {
                 let result = [...orders];
                 if (orderStatusFilter !== 'all') {
@@ -349,11 +359,35 @@ const appId = APP_ID;
 
             const paginatedCustomers = useMemo(() => {
                 const start = (customerCurrentPage - 1) * customersPerPage;
-                return customers.slice(start, start + customersPerPage);
-            }, [customers, customerCurrentPage]);
-            const totalCustomerPages = Math.ceil(customers.length / customersPerPage);
+                return filteredCustomers.slice(start, start + customersPerPage);
+            }, [filteredCustomers, customerCurrentPage]);
+            const totalCustomerPages = Math.ceil(filteredCustomers.length / customersPerPage);
 
             const showToast = (msg, type='success') => setToast({message: msg, type});
+
+            const exportOrders = () => {
+                if (filteredOrders.length === 0) return showToast('No orders match the current filters', 'info');
+                const headers = ['Order ID', 'Date', 'Customer', 'Email', 'Phone', 'Amount', 'Payment Status', 'Fulfillment Status'];
+                const escapeCsv = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+                const rows = filteredOrders.map((order) => [
+                    order.id,
+                    order.createdAt?.seconds ? new Date(order.createdAt.seconds * 1000).toISOString() : '',
+                    order.customerName || order.userName || '',
+                    order.customerEmail || order.email || '',
+                    order.customerPhone || order.contact || '',
+                    order.totalAmount || order.total || 0,
+                    order.paymentStatus || order.status || '',
+                    order.fulfillmentStatus || order.status || '',
+                ]);
+                const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n');
+                const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `mbtech_orders_${new Date().toISOString().slice(0, 10)}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+                showToast(`Exported ${filteredOrders.length} orders`);
+            };
             
             const handleLogin = async (e) => {
                 e.preventDefault();
@@ -559,6 +593,9 @@ const appId = APP_ID;
                                 <div className="space-y-6 animate-in fade-in">
                                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
                                         <h2 className="text-3xl font-extrabold text-slate-900">Order Management</h2>
+                                        <button onClick={exportOrders} className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm">
+                                            <Download size={16}/> Export CSV
+                                        </button>
                                     </div>
                                     <div className="flex flex-wrap gap-3 items-center">
                                         <div className="flex gap-2 flex-wrap">
@@ -601,6 +638,16 @@ const appId = APP_ID;
                                 <div className="space-y-6 animate-in fade-in">
                                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                                         <h2 className="text-3xl font-extrabold text-slate-900">Customer Directory</h2>
+                                        <div className="relative w-full sm:w-72">
+                                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+                                            <input
+                                                type="text"
+                                                placeholder="Search customers..."
+                                                value={customerSearchTerm}
+                                                onChange={(e) => { setCustomerSearchTerm(e.target.value); setCustomerCurrentPage(1); }}
+                                                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-brand-blue outline-none"
+                                            />
+                                        </div>
                                     </div>
                                     <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden">
                                         <div className="overflow-x-auto">
