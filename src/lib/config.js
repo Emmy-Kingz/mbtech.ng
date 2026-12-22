@@ -28,4 +28,5 @@ export const COLLECTIONS = {
   leads: 'mbtech_connect_leads',
   users: 'mbtech_users',
   notes: 'mbtech_crm_notes',
+  chatFollowups: 'mbtech_chat_followups',
 };

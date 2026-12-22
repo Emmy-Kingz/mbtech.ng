@@ -112,4 +112,14 @@ export function initActions() {
     if (q) window.mbtechBot.trigger(q);
   });
   document.querySelector('[data-bot-clear]')?.addEventListener('click', () => window.mbtechBot.clearHistory());
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-bot-sales-google]')) {
+      setAuthMode(true);
+      openModal('authModal');
+      return;
+    }
+    if (e.target.closest('[data-bot-sales-submit]')) {
+      window.mbtechBot.submitSales();
+    }
+  });
 }

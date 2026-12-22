@@ -76,6 +76,24 @@ service cloud.firestore {
         allow read, update, delete: if isAdmin();
       }
 
+      // ---------- chatbot sales follow-ups: public create, admins manage ----------
+      match /mbtech_chat_followups/{id} {
+        allow create: if
+          onlyKeys(['source','name','email','phone','enquiry','context','status','priority','userId','createdAt'])
+          && hasKeys(['source','name','email','enquiry','status','priority','createdAt'])
+          && request.resource.data.source == 'chatbot'
+          && str(request.resource.data.name, 2, 100)
+          && str(request.resource.data.email, 5, 254)
+          && str(request.resource.data.enquiry, 10, 3000)
+          && str(request.resource.data.status, 2, 30)
+          && str(request.resource.data.priority, 2, 30)
+          && (!('phone' in request.resource.data) || str(request.resource.data.phone, 0, 20))
+          && (!('context' in request.resource.data) || str(request.resource.data.context, 0, 3000))
+          && (!('userId' in request.resource.data) || str(request.resource.data.userId, 1, 128))
+          && request.resource.data.createdAt == request.time;
+        allow read, update, delete: if isAdmin();
+      }
+
       // ---------- registered users' profile stubs ----------
       match /mbtech_users/{id} {
         allow create: if isRealUser()

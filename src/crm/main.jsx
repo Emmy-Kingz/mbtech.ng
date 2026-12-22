@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
             ShieldAlert, Loader2, CreditCard, Search, Phone, MapPin,
             Clock, Package, CheckCircle, XCircle, ShieldCheck,
             ChevronLeft, ChevronRight, Kanban, Plus, Download,
-            Trash2
+            Trash2, MessageSquare, Inbox, Send, AlertCircle
         } from 'lucide-react';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -256,6 +256,11 @@ const appId = APP_ID;
             const [orders, setOrders] = useState([]);
             const [leads, setLeads] = useState([]);
             const [allNotes, setAllNotes] = useState([]);
+            const [chatFollowups, setChatFollowups] = useState([]);
+            const [selectedChatFollowup, setSelectedChatFollowup] = useState(null);
+            const [chatSearchTerm, setChatSearchTerm] = useState('');
+            const [chatStatusFilter, setChatStatusFilter] = useState('all');
+            const [chatResponse, setChatResponse] = useState('');
             
             const [orderStatusFilter, setOrderStatusFilter] = useState('all');
             const [orderSearchTerm, setOrderSearchTerm] = useState('');
@@ -304,11 +309,28 @@ const appId = APP_ID;
                     setAllNotes(data);
                 });
 
-                return () => { unsubOrders(); unsubLeads(); unsubNotes(); };
+                const qChatFollowups = collection(db, 'artifacts', appId, 'public', 'data', 'mbtech_chat_followups');
+                const unsubChatFollowups = onSnapshot(qChatFollowups, (snap) => {
+                    const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    data.sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                    setChatFollowups(data);
+                    setSelectedChatFollowup((current) => current ? data.find((item) => item.id === current.id) || null : null);
+                });
+
+                return () => { unsubOrders(); unsubLeads(); unsubNotes(); unsubChatFollowups(); };
             }, [hasAdminAccess]);
 
             const customers = useMemo(() => {
                 const map = new Map();
+                chatFollowups.forEach((followup) => {
+                    if (followup.email) map.set(followup.email.toLowerCase(), {
+                        name: followup.name,
+                        email: followup.email,
+                        phone: followup.phone,
+                        source: 'Chatbot Follow-up',
+                        date: followup.createdAt,
+                    });
+                });
                 leads.forEach(l => { 
                     if (l.email) map.set(l.email.toLowerCase(), { name: l.name, email: l.email, phone: l.phone, source: 'Connect Lead', date: l.createdAt }); 
                 });
@@ -322,7 +344,7 @@ const appId = APP_ID;
                     }
                 });
                 return Array.from(map.values()).sort((a,b) => (b.date?.seconds || 0) - (a.date?.seconds || 0));
-            }, [orders, leads]);
+            }, [orders, leads, chatFollowups]);
 
             const filteredCustomers = useMemo(() => {
                 const term = customerSearchTerm.trim().toLowerCase();
@@ -362,6 +384,16 @@ const appId = APP_ID;
                 return filteredCustomers.slice(start, start + customersPerPage);
             }, [filteredCustomers, customerCurrentPage]);
             const totalCustomerPages = Math.ceil(filteredCustomers.length / customersPerPage);
+
+            const filteredChatFollowups = useMemo(() => {
+                const term = chatSearchTerm.trim().toLowerCase();
+                return chatFollowups.filter((followup) => {
+                    const statusMatches = chatStatusFilter === 'all' || (followup.status || 'New') === chatStatusFilter;
+                    const textMatches = !term || [followup.name, followup.email, followup.enquiry, followup.context]
+                        .some((value) => String(value || '').toLowerCase().includes(term));
+                    return statusMatches && textMatches;
+                });
+            }, [chatFollowups, chatSearchTerm, chatStatusFilter]);
 
             const showToast = (msg, type='success') => setToast({message: msg, type});
 
@@ -444,6 +476,26 @@ const appId = APP_ID;
                 } catch(e) { showToast(e.message, 'error'); }
             };
 
+            const updateChatFollowup = async (followupId, patch) => {
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_chat_followups', followupId);
+                    await updateDoc(docRef, { ...patch, updatedAt: serverTimestamp() });
+                    showToast(patch.status ? `Follow-up moved to ${patch.status}` : 'Follow-up response saved');
+                } catch(e) { showToast(e.message, 'error'); }
+            };
+
+            const saveChatResponse = async () => {
+                const text = chatResponse.trim();
+                if (!selectedChatFollowup) return;
+                if (text.length < 3) return showToast('Enter a response before saving', 'error');
+                await updateChatFollowup(selectedChatFollowup.id, {
+                    status: 'Contacted',
+                    response: text,
+                    respondedBy: currentUserEmail,
+                });
+                setChatResponse('');
+            };
+
             const handleAddNote = async (email, text) => {
                 try {
                     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'mbtech_crm_notes'), {
@@ -517,6 +569,7 @@ const appId = APP_ID;
                             <div className="bg-white rounded-[2rem] border border-slate-200 p-3 sm:p-4 shadow-sm md:sticky md:top-28 flex overflow-x-auto md:flex-col gap-2 snap-x hide-scrollbar">
                                 <button onClick={() => setActiveTab('overview')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'overview' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><LayoutDashboard size={20}/> <span className="hidden sm:block md:block">Overview</span></button>
                                 <button onClick={() => setActiveTab('pipeline')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'pipeline' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><Kanban size={20}/> <span className="hidden sm:block md:block">Lead Pipeline</span></button>
+                                <button onClick={() => setActiveTab('chat-followups')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'chat-followups' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><MessageSquare size={20}/> <span className="hidden sm:block md:block">Chat Follow-ups</span>{chatFollowups.filter(f => f.status === 'New').length > 0 && <span className="ml-auto bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center">{chatFollowups.filter(f => f.status === 'New').length}</span>}</button>
                                 <button onClick={() => setActiveTab('orders')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'orders' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><ShoppingBag size={20}/> <span className="hidden sm:block md:block">Sales / Orders</span></button>
                                 <button onClick={() => setActiveTab('customers')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'customers' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><Users size={20}/> <span className="hidden sm:block md:block">Customers</span></button>
                             </div>
@@ -527,10 +580,11 @@ const appId = APP_ID;
                             {activeTab === 'overview' && (
                                 <div className="space-y-6 animate-in fade-in">
                                     <h2 className="text-3xl font-extrabold text-slate-900 mb-6">CRM Dashboard</h2>
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
                                         <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm hover:shadow-md transition-shadow"><div className="w-12 h-12 bg-blue-50 text-brand-blue rounded-xl flex items-center justify-center mb-4"><ShoppingBag size={24}/></div><p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Total Orders</p><p className="text-3xl font-extrabold text-brand-dark">{orders.length}</p></div>
                                         <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm hover:shadow-md transition-shadow"><div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center mb-4"><CreditCard size={24}/></div><p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Gross Revenue</p><p className="text-3xl font-extrabold text-brand-dark">₦{revenue.toLocaleString()}</p></div>
                                         <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm hover:shadow-md transition-shadow"><div className="w-12 h-12 bg-orange-50 text-brand-orange rounded-xl flex items-center justify-center mb-4"><Users size={24}/></div><p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Unique Contacts</p><p className="text-3xl font-extrabold text-brand-dark">{customers.length}</p></div>
+                                        <button onClick={() => setActiveTab('chat-followups')} className="text-left bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm hover:shadow-md hover:border-brand-blue/30 transition-all"><div className="w-12 h-12 bg-purple-50 text-brand-purple rounded-xl flex items-center justify-center mb-4"><Inbox size={24}/></div><p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Chat Follow-ups</p><p className="text-3xl font-extrabold text-brand-dark">{chatFollowups.filter(f => f.status === 'New').length}<span className="text-xs text-slate-400 ml-2">new</span></p></button>
                                     </div>
                                     <div className="bg-white p-8 rounded-[2rem] border border-slate-200 shadow-sm mt-8">
                                         <h3 className="font-extrabold text-xl text-slate-900 mb-4 flex items-center gap-2"><Kanban size={20} className="text-brand-blue"/> Sales Funnel Overview</h3>
@@ -584,6 +638,90 @@ const appId = APP_ID;
                                                 </div>
                                             </div>
                                         ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* CHAT FOLLOW-UPS TAB */}
+                            {activeTab === 'chat-followups' && (
+                                <div className="space-y-6 animate-in fade-in">
+                                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                        <div>
+                                            <h2 className="text-3xl font-extrabold text-slate-900">Chat Follow-ups</h2>
+                                            <p className="text-slate-500 mt-1">Sales enquiries collected from the website chatbot.</p>
+                                        </div>
+                                        <div className="relative w-full sm:w-72">
+                                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+                                            <input value={chatSearchTerm} onChange={(e) => setChatSearchTerm(e.target.value)} placeholder="Search enquiries..." className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-brand-blue outline-none"/>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex gap-2 flex-wrap">
+                                        {['all', 'New', 'Contacted', 'Resolved', 'Lost'].map((status) => (
+                                            <button key={status} onClick={() => setChatStatusFilter(status)} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${chatStatusFilter === status ? 'bg-brand-dark text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-brand-blue'}`}>{status === 'all' ? 'All enquiries' : status}</button>
+                                        ))}
+                                    </div>
+
+                                    <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-6">
+                                        <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden">
+                                            <div className="divide-y divide-slate-100">
+                                                {filteredChatFollowups.map((followup) => (
+                                                    <button key={followup.id} onClick={() => { setSelectedChatFollowup(followup); setChatResponse(followup.response || ''); }} className={`w-full text-left p-5 sm:p-6 hover:bg-slate-50 transition-colors ${selectedChatFollowup?.id === followup.id ? 'bg-blue-50/60' : ''}`}>
+                                                        <div className="flex items-start justify-between gap-4">
+                                                            <div className="min-w-0">
+                                                                <div className="flex items-center gap-2 mb-1">
+                                                                    <h3 className="font-extrabold text-slate-900 truncate">{followup.name}</h3>
+                                                                    {followup.priority === 'High' && <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-red-600 bg-red-50 px-2 py-1 rounded-full"><AlertCircle size={10}/> Urgent</span>}
+                                                                </div>
+                                                                <p className="text-xs text-brand-blue font-bold">{followup.email}</p>
+                                                                <p className="text-sm text-slate-600 mt-3 line-clamp-2">{followup.enquiry}</p>
+                                                            </div>
+                                                            <div className="shrink-0 text-right">
+                                                                <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1.5 rounded-lg ${(followup.status || 'New') === 'Resolved' ? 'bg-emerald-100 text-emerald-700' : (followup.status || 'New') === 'Contacted' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>{followup.status || 'New'}</span>
+                                                                <p className="text-[10px] text-slate-400 mt-2">{followup.createdAt?.seconds ? new Date(followup.createdAt.seconds * 1000).toLocaleString() : 'Recent'}</p>
+                                                            </div>
+                                                        </div>
+                                                    </button>
+                                                ))}
+                                                {filteredChatFollowups.length === 0 && (
+                                                    <div className="p-16 text-center">
+                                                        <MessageSquare size={38} className="mx-auto text-slate-300 mb-3"/>
+                                                        <p className="font-bold text-slate-500">No chatbot follow-ups found</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-5 sm:p-6 xl:sticky xl:top-28 h-fit">
+                                            {selectedChatFollowup ? (
+                                                <div className="space-y-5">
+                                                    <div>
+                                                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-blue mb-2">Selected enquiry</p>
+                                                        <h3 className="text-xl font-extrabold text-slate-900">{selectedChatFollowup.name}</h3>
+                                                        <a href={`mailto:${selectedChatFollowup.email}`} className="text-sm text-brand-blue hover:underline">{selectedChatFollowup.email}</a>
+                                                    </div>
+                                                    <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                                                        <p className="text-xs font-bold text-slate-500 mb-2">Customer inquiry</p>
+                                                        <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{selectedChatFollowup.enquiry}</p>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-3">
+                                                        <div className="bg-slate-50 rounded-xl p-3"><p className="text-[9px] uppercase text-slate-400 font-bold">Status</p><select value={selectedChatFollowup.status || 'New'} onChange={(e) => updateChatFollowup(selectedChatFollowup.id, { status: e.target.value })} className="mt-1 w-full bg-transparent text-xs font-bold text-slate-700 outline-none"><option>New</option><option>Contacted</option><option>Resolved</option><option>Lost</option></select></div>
+                                                        <div className="bg-slate-50 rounded-xl p-3"><p className="text-[9px] uppercase text-slate-400 font-bold">Priority</p><select value={selectedChatFollowup.priority || 'Normal'} onChange={(e) => updateChatFollowup(selectedChatFollowup.id, { priority: e.target.value })} className="mt-1 w-full bg-transparent text-xs font-bold text-slate-700 outline-none"><option>Normal</option><option>High</option></select></div>
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-xs font-bold text-slate-600 mb-2">Internal sales response</label>
+                                                        <textarea value={chatResponse} onChange={(e) => setChatResponse(e.target.value)} rows={5} placeholder="Record the response or next action..." className="w-full resize-none border border-slate-200 rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue"/>
+                                                        {selectedChatFollowup.response && <p className="text-[10px] text-slate-400 mt-2">Last saved: {selectedChatFollowup.respondedBy || 'Admin'}</p>}
+                                                    </div>
+                                                    <button onClick={saveChatResponse} className="w-full py-3 rounded-xl bg-brand-blue text-white text-sm font-bold flex items-center justify-center gap-2 hover:bg-brand-blueHover transition-colors"><Send size={16}/> Save response</button>
+                                                </div>
+                                            ) : (
+                                                <div className="py-16 text-center text-slate-400">
+                                                    <Inbox size={38} className="mx-auto mb-3"/>
+                                                    <p className="text-sm font-bold">Select an enquiry to review</p>
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             )}
