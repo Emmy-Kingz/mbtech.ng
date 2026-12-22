@@ -6,6 +6,43 @@ html { scroll-behavior: smooth; }
         body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); background-color: #f8fafc; overflow-x: hidden; }
         @media (min-width: 768px) { body { padding-bottom: 0; } }
 
+        /* Responsive foundations */
+        * { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+        input, select, textarea { font-size: 16px; }
+        @media (hover: hover) {
+          button, a { touch-action: manipulation; }
+        }
+        @media (max-width: 767px) {
+          main { min-width: 0; }
+          #navbar { height: 64px; }
+          #mobile-menu { max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain; }
+          #view-home > div, #view-courses > div, #view-store > div, #view-connect > div, #view-info > div {
+            scroll-margin-top: 64px;
+          }
+          .modal-overlay { align-items: flex-end; padding: 10px; }
+          .modal-overlay .modal-content {
+            max-height: calc(92dvh - env(safe-area-inset-bottom, 0px));
+            border-radius: 24px;
+          }
+          .modal-overlay:not(#storeModal):not(#courseModal):not(#readModal):not(#legalModal) .modal-content {
+            padding: 20px;
+          }
+          .chat-window {
+            top: 74px;
+            bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+            right: 10px;
+            left: 10px;
+            width: auto;
+            height: auto;
+            max-height: none;
+            border-radius: 20px;
+          }
+          body.has-mobile-cart .bot-fab { bottom: calc(145px + env(safe-area-inset-bottom, 0px)); }
+          body:not(.has-mobile-cart) .bot-fab { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+        }
+
         /* Utilities */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -78,3 +115,32 @@ html { scroll-behavior: smooth; }
 .legal-doc ul { list-style: disc; padding-left: 1.25rem; }
 .legal-doc li { margin-top: .4rem; padding-left: .15rem; }
 .legal-doc li::marker { color: #f97316; }
+
+/* Mobile catalog density and touch targets */
+@media (max-width: 639px) {
+  #store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #store-grid article { border-radius: 18px; }
+  #store-grid article > div:last-child { padding: 12px; }
+  #store-grid article h3 { font-size: 14px; line-height: 1.25; min-height: 35px; }
+  #store-grid article p { display: none; }
+  #store-grid article .absolute.top-4.right-4 span { padding: 5px 7px; font-size: 10px; }
+  #store-grid article .absolute.top-4.left-4 { top: 8px; left: 8px; }
+  #store-grid article .absolute.bottom-4.left-4 { bottom: 8px; left: 8px; }
+  #store-grid article .flex.gap-2 { gap: 6px; }
+  #store-grid article .flex.gap-2 > button { min-height: 42px; padding: 8px 6px; font-size: 12px; }
+  #store-grid article [role="group"] { min-height: 42px; }
+  #courses-grid { gap: 14px; }
+  #gigs-grid { grid-template-columns: 1fr; }
+  #store-filters button, #courses-filters button { min-height: 44px; }
+  #store-floating-cart, #course-floating-cart {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    width: calc(100% - 24px);
+  }
+  #store-floating-cart button, #course-floating-cart button { min-height: 44px; padding-left: 18px; padding-right: 18px; }
+  #view-home .pt-20 { padding-top: 48px; }
+  #view-home .pb-20 { padding-bottom: 48px; }
+  #view-home h1 { font-size: clamp(2.25rem, 12vw, 3.25rem); }
+  #view-home .grid.md\:grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-home .py-24 { padding-top: 56px; padding-bottom: 56px; }
+  #view-home form input, #view-home form select, #view-home form textarea { min-height: 48px; }
+}

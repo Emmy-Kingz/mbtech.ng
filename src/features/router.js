@@ -35,7 +35,11 @@ export function handleRoute() {
   render();
   refreshIcons();
   toggleMobileMenu(false);
-  if (!id) window.scrollTo(0, 0);
+  if (name === 'home' && id && id !== 'home') {
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  } else if (!id) {
+    window.scrollTo(0, 0);
+  }
   track('page_view', { page_title: document.title, page_path: location.hash || '#home' });
 
   // Deep link -> open the matching detail once its data has arrived.

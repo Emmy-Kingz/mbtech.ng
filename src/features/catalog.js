@@ -258,6 +258,7 @@ export function renderCartBadges() {
   set('mobile-cart-count', total);
   toggle('mobile-cart-badge', total > 0);
   toggle('mobile-nav-cart-badge', total > 0);
+  document.body.classList.toggle('has-mobile-cart', cartCount('store') > 0 || cartCount('courses') > 0);
 }
 
 // ---------- Detail modals ----------

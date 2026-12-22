@@ -71,9 +71,12 @@ document.addEventListener('keydown', (e) => {
 export function toggleMobileMenu(force) {
   const menu = document.getElementById('mobile-menu');
   const icon = document.getElementById('mobile-menu-icon');
+  const button = icon?.closest('button');
   if (!menu) return;
   const open = force ?? menu.classList.contains('hidden-safely');
   menu.classList.toggle('hidden-safely', !open);
+  button?.setAttribute('aria-expanded', String(open));
+  button?.setAttribute('aria-controls', 'mobile-menu');
   icon?.setAttribute('data-lucide', open ? 'x' : 'menu');
   refreshIcons();
 }

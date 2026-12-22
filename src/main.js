@@ -3,7 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { registerSW } from 'virtual:pwa-register';
 import { auth } from './lib/firebase.js';
 import { commit } from './lib/store.js';
-import { refreshIcons } from './lib/ui.js';
+import { refreshIcons, toggleMobileMenu } from './lib/ui.js';
 import { debounce } from './lib/utils.js';
 import { initConsent } from './lib/consent.js';
 import { load } from './features/catalog.js';
@@ -73,6 +73,14 @@ setAuthMode(true);
 initConsent();
 window.addEventListener('hashchange', handleRoute);
 window.addEventListener('scroll', () => $('navbar')?.classList.toggle('shadow-md', scrollY > 50), { passive: true });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const menu = $('mobile-menu');
+    if (menu && !menu.classList.contains('hidden-safely')) {
+      toggleMobileMenu(false);
+    }
+  }
+});
 $('current-year').textContent = new Date().getFullYear();
 refreshIcons();
 handleRoute();

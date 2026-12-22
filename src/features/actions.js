@@ -46,7 +46,10 @@ const handlers = {
   'close-modal': (el) => close(el.dataset.modal),
   'backdrop-close': (el, e) => { if (e.target === el) close(el.dataset.modal); },
   legal: (el) => openLegal(el.dataset.legal),
-  'toggle-active': (el) => el.classList.toggle('active'),
+  'toggle-active': (el) => {
+    el.classList.toggle('active');
+    el.setAttribute('aria-expanded', String(el.classList.contains('active')));
+  },
   'scroll-to': (el) => $(el.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
   logout: () => logout(),
   'toggle-auth-mode': () => setAuthMode(!getState().authLoginMode),
@@ -74,6 +77,15 @@ export function initActions() {
     // Links that also toggle the menu should still navigate normally.
     if (el.tagName !== 'A') e.preventDefault?.();
     acts.forEach((a) => handlers[a]?.(el, e));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!['Enter', ' '].includes(e.key)) return;
+    const el = e.target.closest('[data-action="toggle-active"]');
+    if (!el) return;
+    e.preventDefault();
+    el.classList.toggle('active');
+    el.setAttribute('aria-expanded', String(el.classList.contains('active')));
   });
 
   // Checkout buttons
