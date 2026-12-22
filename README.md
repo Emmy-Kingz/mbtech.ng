@@ -1,43 +1,276 @@
 # MBTECH NG
 
-Tech academy, gadgets/solar store and talent network for Nigeria. Static front end (Vite) on GitHub Pages,
-Firebase (Auth + Firestore) as the backend, Paystack for card payments, WhatsApp for assisted checkout.
+MBTECH NG is a responsive Vite/React web platform for Mesobest Technology NG. It combines a tech academy, gadget and solar store, talent/gig network, customer CRM, and administration workspace in one application.
 
-| App | Path | Notes |
-|-----|------|-------|
-| Public site | `index.html`, `src/main.js`, `src/features/*` | Hash-routed SPA: `#courses`, `#store`, `#connect`, `#info`, deep links like `#store/<id>` |
-| Admin | `admin.html`, `src/admin/` | Catalog, posts, events, gigs, leads (React) |
-| CRM | `crm.html`, `src/crm/` | Orders, customers, email campaigns (React) |
-| Security rules | `firestore.rules` | **The real access control.** Deploy them. |
-| Payment webhook | `functions/index.js` | Only code path that can mark an order `Paid` |
+- Live site: https://mbtech.com.ng
+- Public repository: https://github.com/Emmy-Kingz/mbtech.ng
+- Development repository: https://github.com/Emmy-Kingz/mbtech_ng
 
-## Develop
-```bash
-npm install
-cp .env.example .env.local   # fill VITE_FIREBASE_API_KEY
-npm run dev                  # http://localhost:5173
-npm run lint && npm test && npm run build
+## Platform Features
+
+### Public Website
+
+- Responsive public experience for desktop, tablet, and mobile.
+- Hash-based navigation with deep routes such as `#courses`, `#store`, `#connect`, `#info`, `#store/<id>`, and `#courses/<id>`.
+- Academy catalog with category filtering and course selection.
+- Product and service catalog with category filtering, search, sorting, featured products, and live Firestore updates.
+- Persistent cart for products and courses, including quantities and totals.
+- Store checkout with customer details and delivery address.
+- WhatsApp-assisted checkout and Paystack card payments.
+- Talent and gig network with talent registration and gig applications.
+- Quick project/request form and direct WhatsApp handoff.
+- Public updates/news, events, legal pages, consent controls, and MBTECH assistant recommendations.
+- Google Analytics and Facebook Pixel loading only after analytics consent.
+- Installable Progressive Web App support and offline caching.
+- Accessible modals, keyboard labels, responsive tables/cards, lazy-loaded imagery, and image fallbacks.
+
+### Admin Portal
+
+The staff portal is available at `/admin.html`.
+
+- Firebase Authentication with Google and email/password sign-in.
+- Server-backed role verification through an `/admins/<uid>` document or an `admin: true` custom claim.
+- Public system overview with live platform counts.
+- Store inventory CRUD: create, edit, delete, feature, and categorize products/services.
+- Academy CRUD: create, edit, delete, categorize, and manage course curriculum.
+- Gig management: publish, edit, remove, and filter opportunities.
+- Event management: create, edit, remove, and track event status.
+- Blog/news management: create, edit, publish, and organize posts.
+- Lead overview for talent registrations and project requests.
+- CSV bulk import for store inventory and gig listings.
+- Responsive desktop tab navigation and mobile tab navigation.
+- Sync status, loading states, confirmations, and toast notifications.
+
+### CRM
+
+The CRM is available at `/crm.html`.
+
+- Order and sales management with payment and fulfillment states.
+- Customer directory built from orders and connect leads.
+- Customer profiles with order history and CRM notes.
+- Lead pipeline with status movement.
+- Lead and customer searching and pagination.
+- Internal CRM notes stored in Firestore.
+- Order filtering and status updates.
+- Admin-only access enforced by Firestore rules.
+
+### Server and Payment Infrastructure
+
+- Firebase Authentication for real staff/customer accounts.
+- Cloud Firestore for products, courses, updates, events, gigs, orders, leads, users, and notes.
+- Firestore Security Rules as the authoritative authorization layer.
+- UID-based admin roster through `/admins/<uid>`.
+- Optional Firebase custom claim: `admin: true`.
+- Paystack signature verification in a Cloud Function.
+- Server-side order re-pricing against Firestore catalog data.
+- Firestore order status updates only after valid verified payment events.
+- Firebase Functions runtime configured for Node.js 20.
+
+## Technology Stack
+
+| Area | Technology |
+|---|---|
+| Front end | React 19, Vite 8 |
+| Styling | Tailwind CSS, custom CSS |
+| Data and auth | Firebase 13: Authentication and Firestore |
+| Icons | Lucide React |
+| CSV | Papa Parse |
+| Payments | Paystack |
+| Messaging | WhatsApp links |
+| PWA | Vite PWA plugin and Workbox |
+| Tests | Vitest |
+| Lint | ESLint |
+| Hosting | GitHub Pages / GitHub Actions |
+| Server functions | Firebase Admin SDK and Firebase Functions |
+
+## Project Structure
+
+```text
+admin.html                 Admin portal HTML entry
+crm.html                   CRM HTML entry
+index.html                 Public SPA HTML entry
+public/                    Images, favicon, robots, sitemap, CNAME
+src/
+  admin/                   Admin React application
+  crm/                     CRM React application
+  features/                Cart, catalog, checkout, forms, router, assistant
+  lib/                     Firebase, auth, config, consent, utilities
+  styles/                  Site and admin styles
+functions/
+  index.js                 Server-side Paystack webhook
+  scripts/add-admin.js     Server credential admin registration helper
+firestore.rules            Firestore Security Rules
+firestore.indexes.json     Firestore indexes
+firebase.json              Firebase Functions and Firestore configuration
+.github/workflows/         CI and GitHub Pages deployment
 ```
 
-## Go-live checklist (do in this order)
-1. **Verify the Firebase API key.** The old `index.html` and `admin.html`/`crm.html` contained two keys differing by one character. Copy the correct one from Firebase Console > Project settings > Web app into `.env.local` and the repo variable `VITE_FIREBASE_API_KEY` (Settings > Secrets and variables > Actions > Variables).
-2. **Create the admins list.** Firestore > new collection `admins` > document ID = each admin's Auth UID (Authentication > Users). See `scripts/README.md`. Do this *before* step 3 or you will lock yourself out.
-3. **Deploy rules:** `npx firebase-tools deploy --only firestore:rules`. Test on a staging project first (browse the site, place a WhatsApp order, submit the talent form, sign in to admin and CRM).
-4. **Paystack webhook (recommended):** `firebase functions:secrets:set PAYSTACK_SECRET_KEY`, `firebase deploy --only functions`, then set the webhook URL in the Paystack dashboard. Test with Paystack *test* keys. Until it is live, Paystack orders stay `Awaiting Payment` and must be confirmed manually in the CRM.
-5. In Firebase Auth, remove any admin accounts you no longer use, and consider disabling public email/password sign-up if you don't need customer accounts.
-6. GitHub > Settings > Pages > Source: **GitHub Actions**. Push to `main`.
+## Local Development
 
-## What changed from v1
-- Tailwind compiled at build time (was the runtime CDN compiler); React compiled at build time (was Babel in the browser).
-- Firebase config no longer "obfuscated" (it is public by design). Real protection is `firestore.rules`.
-- Admin/CRM authorization is verified against Firestore/custom claims instead of client-side email lists or "any signed-in user".
-- Orders can't self-declare `Paid`; order IDs double as Paystack references.
-- Consent banner gates Google Analytics and Facebook Pixel.
-- Search, sort, persistent cart with quantities, deep links, share, password reset, validation, skeleton loaders, offline cache (PWA), accessible modals.
+Requirements:
 
-## Known limitations / next steps
-- Hero/Academy/Store artwork is original SVG in `public/img/` (regenerate with `python3 scripts/make-art.py`). Swap in real photos of your team, classes and installations when you have them; they will convert the best.
-- Legal pages (`src/lib/legal.js`) are full drafts (NDPA 2023 / FCCPA 2018 aware) but **not legal advice**. Before launch, a Nigerian lawyer should review them and you should confirm every operational promise matches reality: 6-year order retention, 24-month talent-profile retention, 2-business-day refund replies, 7-14 day refund processing, 48-hour damage reporting, 30-day rights-request response. Consider adding your CAC registration number and a registered address.
-- Hash routes aren't indexable per-page; moving to path routing + prerendering would improve SEO.
-- Firebase SDK is ~196 kB gzipped; lazy-loading Auth would cut first-load size further.
-- Admin and CRM are ported as-is (large single components); splitting them is the next maintainability win.
+- Node.js 22 or newer for local development
+- npm
+- Firebase project access for live data
+- A Firebase web app configuration
+
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+The default development address is `http://localhost:5173`.
+
+Configure [`.env.local`](/.env.local) with public Firebase and integration values:
+
+```dotenv
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+VITE_FIREBASE_DATABASE_URL=
+VITE_FIREBASE_MEASUREMENT_ID=
+VITE_PAYSTACK_PUBLIC_KEY=
+VITE_WHATSAPP_NUMBER=
+VITE_GA_ID=
+VITE_FB_PIXEL_ID=
+VITE_SITE_URL=
+```
+
+Firebase web API keys and measurement IDs are public identifiers. Do not place service-account credentials or Paystack secret keys in `VITE_*` variables or source files.
+
+## Commands
+
+```bash
+npm run dev       # Start the Vite development server
+npm run lint      # Run ESLint
+npm test          # Run Vitest
+npm run build     # Create a production build in dist/
+npm run preview   # Preview the production build
+npm run format    # Format source files
+npm run deploy:rules
+```
+
+## Environment and Hosting
+
+GitHub Pages builds and deploys through `.github/workflows/deploy.yml`.
+
+GitHub Actions must use the Pages build source:
+
+1. Open **GitHub Pages** repository settings.
+2. Set **Source** to **GitHub Actions**.
+3. Keep `public/CNAME` set to `mbtech.com.ng`.
+4. Use repository variables for public `VITE_*` values.
+
+The workflow runs:
+
+```text
+npm ci
+npm run lint
+npm test
+npm run build
+GitHub Pages artifact upload and deployment
+```
+
+## Firebase Setup
+
+### Authentication
+
+Create Firebase users under **Authentication > Users**. Real email/password and Google accounts are used for staff access.
+
+Anonymous Authentication is not required by the current public rules or public forms.
+
+### Admin Roster
+
+Create at least one admin document before enabling restricted staff access:
+
+```text
+Collection: admins
+Document ID: Firebase Auth UID
+Field: isAdmin = true
+```
+
+You may instead set a custom claim:
+
+```text
+admin: true
+```
+
+Custom claims require token refresh/sign-out and sign-in by the affected user.
+
+For a server-side script, set Google Application Default Credentials and run:
+
+```bash
+cd functions
+npm ci
+npm run admin:add -- AUTH_USER_UID
+```
+
+### Firestore
+
+Deploy rules and indexes:
+
+```bash
+npx firebase-tools deploy --only firestore:rules,firestore:indexes --project mbtechstore-17984
+```
+
+Public data is stored under:
+
+```text
+artifacts/mbtech-public-store/public/data/<collection>/<document>
+```
+
+Firestore is authoritative for:
+
+- Public catalog reads.
+- Public lead and order creation.
+- Admin catalog and CRM writes.
+- Admin-only internal CRM notes.
+- User profile creation and ownership checks.
+
+### Paystack and Functions
+
+Configure the server-side Paystack secret:
+
+```bash
+npx firebase-tools functions:secrets:set PAYSTACK_SECRET_KEY --project mbtechstore-17984
+npx firebase-tools deploy --only functions --project mbtechstore-17984
+```
+
+Set the deployed `paystackWebhook` URL in the Paystack Dashboard. Test using Paystack test keys before production use.
+
+The webhook verifies the `x-paystack-signature` header, the Paystack currency and amount, and live catalog totals before updating an order.
+
+## Security Summary
+
+- The browser UI does not control authorization.
+- Firestore rules use real Firebase Auth identities and server-backed admin checks.
+- Public lead/order writes are schema-validated.
+- Admin catalog and CRM writes require an admin document or custom claim.
+- Orders cannot set themselves to `Paid` in the browser.
+- Paystack secrets belong in Firebase Secrets or server environment variables, never in Git.
+- Paystack public keys and Firebase web configuration are public identifiers.
+
+See [SECURITY.md](./SECURITY.md) for reporting and security operations.
+
+## Migration and Deployment
+
+The live custom domain repository is `Emmy-Kingz/mbtech.ng`. The development repository is `Emmy-Kingz/mbtech_ng`.
+
+Production deployments happen by merging validated changes into the live repository `main` branch. The live repository should retain:
+
+- `public/CNAME` with `mbtech.com.ng`
+- GitHub Pages source set to GitHub Actions
+- HTTPS/custom-domain certificate settings
+- A `live-backup` branch for rollback
+
+## Known Limitations
+
+- Hash routes are not individual indexable paths; prerendering or server routing would improve SEO.
+- Firebase and React bundles are large; route-level or dependency-level code splitting can improve first-load performance.
+- Legal text is a draft and must be reviewed by qualified Nigerian legal counsel before operational use.
+- Art and product content should be replaced with verified, licensed real product and team photography when available.
+- Paystack and Firebase secrets and live credentials require their respective dashboard configuration.
