@@ -26,6 +26,7 @@ jobs:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: protocol.version
           GIT_CONFIG_VALUE_0: 1
+          GIT_DEFAULT_HASH: sha256
       - uses: actions/setup-node@v4
         with:
           node-version: 22
