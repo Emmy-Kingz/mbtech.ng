@@ -1030,7 +1030,10 @@
                     <img src="/logo.png" class="w-8 h-8 rounded bg-white p-1 object-contain" alt="Bot avatar">
                     <div><h4 class="font-extrabold text-sm leading-tight">MBTECH AI</h4><span class="text-[10px] opacity-90 font-medium flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-green-400"></span>Online</span></div>
                 </div>
-                <button aria-label="Close Chat" data-action="toggle-bot" class="text-white opacity-80 hover:opacity-100 transition-opacity"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <div class="flex items-center gap-1">
+                    <button aria-label="Clear chat" data-bot-clear class="p-2 text-white opacity-80 hover:opacity-100 transition-opacity" title="Clear chat"><i data-lucide="refresh-ccw" class="w-4 h-4"></i></button>
+                    <button aria-label="Close Chat" data-action="toggle-bot" class="p-2 text-white opacity-80 hover:opacity-100 transition-opacity"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
             </div>
             <div id="chat-messages" class="flex-1 p-4 overflow-y-auto bg-slate-50 flex flex-col gap-3 no-scrollbar"></div>
             <div class="bg-white border-t border-slate-100 p-3 rounded-b-3xl">

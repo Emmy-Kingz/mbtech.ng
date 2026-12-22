@@ -111,4 +111,5 @@ export function initActions() {
     const q = e.target.closest('[data-bot-quick]')?.dataset.botQuick;
     if (q) window.mbtechBot.trigger(q);
   });
+  document.querySelector('[data-bot-clear]')?.addEventListener('click', () => window.mbtechBot.clearHistory());
 }

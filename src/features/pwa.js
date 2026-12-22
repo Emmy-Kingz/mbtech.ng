@@ -10,7 +10,9 @@ export function applyTheme(theme) {
   const dark = theme === 'dark';
   document.documentElement.classList.toggle('dark', dark);
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-  try { localStorage.setItem('mbtech.theme', dark ? 'dark' : 'light'); } catch {}
+  try { localStorage.setItem('mbtech.theme', dark ? 'dark' : 'light'); } catch {
+    // Theme still applies for this visit when storage is unavailable.
+  }
 
   document.querySelectorAll('.theme-icon').forEach((icon) => {
     icon.setAttribute('data-lucide', dark ? 'sun' : 'palette');
