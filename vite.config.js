@@ -16,6 +16,8 @@ export default defineConfig({
         theme_color: '#0056b3',
         background_color: '#f8fafc',
         display: 'standalone',
+        display_override: ['window-controls-overlay', 'standalone', 'minimal-ui'],
+        orientation: 'portrait-primary',
         start_url: '/',
         icons: [
           { src: '/logo.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

@@ -1,7 +1,7 @@
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase.js';
 import { COLLECTIONS, PAYSTACK_KEY, WHATSAPP_NUM, APP_ID } from '../lib/config.js';
-import { getState, commit, cartList, cartTotal } from '../lib/store.js';
+import { getState, commit, cartList, cartTotal, subscribe } from '../lib/store.js';
 import { naira, normalizePhone, isEmail, orderRef, waLink } from '../lib/utils.js';
 import { openModal, closeModal, toast, withBusy } from '../lib/ui.js';
 import { clearCart } from './cart.js';
@@ -9,6 +9,36 @@ import { track } from '../lib/consent.js';
 
 const $ = (id) => document.getElementById(id);
 let paystackLoading;
+
+export function configureCheckoutPaymentOptions() {
+  const container = $('checkout-payment-options');
+  const paystack = $('btn-paystack-co');
+  const whatsapp = $('btn-whatsapp-co');
+  const divider = $('checkout-payment-divider');
+  if (!container || !paystack || !whatsapp || !divider) return;
+
+  const signedIn = !!getState().user && !getState().user.isAnonymous;
+  const isMobile = window.matchMedia('(max-width: 767px)').matches;
+  const showPaystack = signedIn || !isMobile;
+
+  paystack.classList.toggle('hidden-safely', !showPaystack);
+  divider.classList.toggle('hidden-safely', !showPaystack);
+  paystack.classList.toggle('checkout-paystack-highlight', signedIn);
+
+  if (!showPaystack) {
+    container.prepend(whatsapp);
+  } else if (signedIn) {
+    container.prepend(paystack);
+    divider.after(whatsapp);
+  } else {
+    container.prepend(whatsapp);
+    whatsapp.after(divider);
+    divider.after(paystack);
+  }
+}
+
+subscribe(configureCheckoutPaymentOptions);
+window.matchMedia('(max-width: 767px)').addEventListener?.('change', configureCheckoutPaymentOptions);
 
 /** Load Paystack only when someone actually checks out (was blocking every page load). */
 function loadPaystack() {
@@ -40,6 +70,9 @@ export function openCheckout(type) {
   addr.required = isStore;
   const u = getState().user;
   if (u && !u.isAnonymous && u.email && !$('co-email').value) $('co-email').value = u.email;
+  configureCheckoutPaymentOptions();
+  if (u && !u.isAnonymous) loadPaystack().catch(() => {});
+  else if (!window.matchMedia('(max-width: 767px)').matches) loadPaystack().catch(() => {});
   track('begin_checkout', { value: cartTotal(type), currency: 'NGN' });
   openModal('checkoutModal');
 }
@@ -64,6 +97,11 @@ async function saveOrder(order, ref) {
 export async function processCheckout(method, btn) {
   const s = getState();
   const type = s.checkoutType;
+  const signedIn = !!s.user && !s.user.isAnonymous;
+  if (method === 'paystack' && window.matchMedia('(max-width: 767px)').matches && !signedIn) {
+    toast('Pay with WhatsApp on mobile, or sign in to use Paystack.', 'info');
+    return;
+  }
   const isStore = type === 'store';
   const form = readForm(isStore);
   if (form.error) { toast(form.error, 'error'); $(form.field)?.focus(); return; }
@@ -91,7 +129,8 @@ export async function processCheckout(method, btn) {
   if (method === 'paystack') {
     await withBusy(btn, 'Opening Paystack…', async () => {
       try {
-        await saveOrder(order, ref);
+        // Save in parallel; do not make the Paystack loader wait on Firestore.
+        void saveOrder(order, ref).catch((err) => console.warn('Order save failed:', err.code || err.message));
         await loadPaystack();
         const handler = window.PaystackPop.setup({
           key: PAYSTACK_KEY, email: form.email, amount: Math.round(total * 100), currency: 'NGN', ref,
@@ -119,7 +158,8 @@ export async function processCheckout(method, btn) {
   }
 
   await withBusy(btn, 'Processing…', async () => {
-    try { await saveOrder(order, ref); } catch (err) { console.warn('Order save failed (continuing via WhatsApp):', err.code || err.message); }
+    // WhatsApp should open immediately; Firestore persistence must never block checkout.
+    void saveOrder(order, ref).catch((err) => console.warn('Order save failed (continuing via WhatsApp):', err.code || err.message));
     finish();
     track('generate_lead', { transaction_id: ref, value: total, currency: 'NGN' });
     toast(`Order ${ref} created. Opening WhatsApp…`);

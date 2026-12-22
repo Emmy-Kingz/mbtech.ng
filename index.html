@@ -2,13 +2,28 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <title>MBTECH NG | Tech Academy, Gadgets Store &amp; Solar Solutions in Nigeria</title>
     <meta name="description" content="MBTECH NG is Nigeria's hub for digital skills training, premium gadgets, solar installations and tech talent placement. Enroll, shop and connect.">
     <meta name="keywords" content="MBTECH NG, digital skills Nigeria, web development training, solar installation, buy iPhone Lagos, Mesobest Technology, tech internships NYSC">
     <meta name="author" content="Mesobest Technology">
     <meta name="robots" content="index, follow, max-image-preview:large">
-    <meta name="theme-color" content="#0056b3">
+    <meta name="theme-color" content="#0056b3" id="theme-color-meta">
+    <meta name="color-scheme" content="light dark">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MBTECH">
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('mbtech.theme');
+          var theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+          document.documentElement.style.colorScheme = theme;
+        } catch (_) {}
+      })();
+    </script>
     <link rel="canonical" href="https://mbtech.com.ng/">
 
     <meta property="og:type" content="website">
@@ -80,6 +95,12 @@
 
             <!-- Desktop Actions -->
             <div class="hidden md:flex items-center gap-4">
+                <button type="button" data-action="toggle-theme" class="theme-toggle p-2.5 rounded-xl bg-slate-50 text-slate-600 hover:text-brand-blue transition-colors" aria-label="Switch color theme" title="Switch theme">
+                    <i data-lucide="sun" class="theme-icon w-4 h-4"></i>
+                </button>
+                <button type="button" data-action="install-app" data-install-app class="hidden items-center gap-2 rounded-xl border border-brand-blue/20 px-3 py-2 text-xs font-bold text-brand-blue hover:bg-blue-50 transition-colors">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i> Add to home
+                </button>
                 <a href="#home-contact" class="bg-brand-blue text-white p-2.5 rounded-xl px-5 py-2.5 text-xs font-bold flex items-center gap-2 shadow-lg shadow-blue-200 active:scale-95 transition-transform hover:bg-brand-blueHover">
                     <i data-lucide="phone-call" class="w-4 h-4"></i> Contact Us
                 </a>
@@ -101,6 +122,9 @@
 
             <!-- Mobile Hamburger -->
             <div class="md:hidden flex items-center gap-3">
+                <button type="button" data-action="toggle-theme" class="theme-toggle p-2 text-slate-600" aria-label="Switch color theme">
+                    <i data-lucide="sun" class="theme-icon w-5 h-5"></i>
+                </button>
                 <a href="#store" id="mobile-cart-badge" aria-label="Open store cart" class="hidden-safely bg-brand-blue text-white w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold relative">
                     <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                     <span id="mobile-cart-count" class="absolute -top-1 -right-1 bg-brand-orange text-white w-4 h-4 rounded-full text-[10px] flex items-center justify-center border border-white">0</span>
@@ -120,6 +144,9 @@
                 <a href="#connect" data-action="toggle-menu" class="nav-link-mobile flex items-center gap-3 font-bold p-3.5 rounded-xl transition-colors text-slate-700 hover:bg-purple-50 text-purple-700"><i data-lucide="users" class="w-5 h-5"></i> Connect</a>
                 <a href="#info" data-action="toggle-menu" class="nav-link-mobile flex items-center gap-3 font-bold p-3.5 rounded-xl transition-colors text-slate-700 hover:bg-orange-50 text-orange-700"><i data-lucide="newspaper" class="w-5 h-5"></i> News & Info</a>
                 <a href="#home-contact" data-action="toggle-menu" class="flex items-center gap-3 font-bold p-3.5 rounded-xl transition-colors text-slate-700 hover:bg-slate-50 border border-slate-100"><i data-lucide="phone" class="w-5 h-5 text-slate-500"></i> Contact Us</a>
+                <button type="button" data-action="install-app" data-install-app class="hidden items-center gap-3 font-bold p-3.5 rounded-xl transition-colors text-brand-blue hover:bg-blue-50 border border-blue-100 w-full text-left">
+                    <i data-lucide="smartphone" class="w-5 h-5"></i> Add MBTECH to home screen
+                </button>
 
                 <div class="h-px bg-slate-100 my-2"></div>
 
@@ -852,10 +879,10 @@
                     <input required type="tel" id="co-phone" placeholder="Phone Number" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none transition-shadow">
                     <textarea id="co-address" placeholder="Delivery Address (Store Only)" rows="2" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none resize-none transition-shadow hidden-safely"></textarea>
 
-                    <div class="pt-2 flex flex-col gap-3">
-                        <button type="submit" class="w-full py-4 bg-brand-dark text-white font-bold rounded-xl hover:bg-black transition-all flex items-center justify-center gap-2"><i data-lucide="credit-card" class="w-[18px] h-[18px]"></i> Pay with Paystack</button>
-                        <div class="relative flex items-center py-1"><div class="flex-grow border-t border-slate-200"></div><span class="flex-shrink-0 mx-4 text-slate-400 text-[10px] font-bold uppercase">OR</span><div class="flex-grow border-t border-slate-200"></div></div>
-                        <button type="button" id="btn-whatsapp-co" class="w-full py-4 bg-[#25D366] text-white font-bold rounded-xl hover:bg-[#1ebd5c] transition-all flex items-center justify-center gap-2"><i data-lucide="message-circle" class="w-[18px] h-[18px]"></i> Complete via WhatsApp</button>
+                    <div id="checkout-payment-options" class="pt-2 flex flex-col gap-3">
+                        <button type="submit" id="btn-paystack-co" class="checkout-paystack w-full py-4 bg-brand-dark text-white font-bold rounded-xl hover:bg-black transition-all flex items-center justify-center gap-2"><i data-lucide="credit-card" class="w-[18px] h-[18px]"></i> Pay with Paystack</button>
+                        <div id="checkout-payment-divider" class="relative flex items-center py-1"><div class="flex-grow border-t border-slate-200"></div><span class="flex-shrink-0 mx-4 text-slate-400 text-[10px] font-bold uppercase">OR</span><div class="flex-grow border-t border-slate-200"></div></div>
+                        <button type="button" id="btn-whatsapp-co" class="checkout-whatsapp w-full py-4 bg-[#25D366] text-white font-bold rounded-xl hover:bg-[#1ebd5c] transition-all flex items-center justify-center gap-2"><i data-lucide="message-circle" class="w-[18px] h-[18px]"></i> Complete via WhatsApp</button>
                     </div>
                 </form>
             </div>

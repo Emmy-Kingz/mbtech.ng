@@ -7,6 +7,7 @@ import { closeDetail } from './router.js';
 import { LEGAL } from '../lib/legal.js';
 import { SITE_URL } from '../lib/config.js';
 import { esc } from '../lib/utils.js';
+import { toggleTheme, installApp } from './pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const DETAIL_MODALS = new Set(['storeModal', 'courseModal', 'readModal']);
@@ -66,6 +67,8 @@ const handlers = {
   'filter-store': (el) => commit((st) => { st.filters.store.cat = el.dataset.value; }),
   'filter-course': (el) => commit((st) => { st.filters.course.cat = el.dataset.value; }),
   share: () => share(),
+  'toggle-theme': () => toggleTheme(),
+  'install-app': () => installApp(),
 };
 
 export function initActions() {

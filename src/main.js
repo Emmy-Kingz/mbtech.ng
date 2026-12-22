@@ -11,6 +11,7 @@ import { handleRoute } from './features/router.js';
 import { initActions } from './features/actions.js';
 import { initForms, setAuthMode } from './features/forms.js';
 import { Assistant } from './features/assistant.js';
+import { initPwaExperience } from './features/pwa.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -69,6 +70,7 @@ function initCounters() {
 window.mbtechBot = new Assistant();
 initActions();
 initForms();
+initPwaExperience();
 setAuthMode(true);
 initConsent();
 window.addEventListener('hashchange', handleRoute);
