@@ -1024,7 +1024,8 @@
 
     <!-- Assistant Bot UI -->
     <div id="bot-container">
-        <div id="chat-window" class="chat-window hidden-safely">
+        <div id="chat-backdrop" class="hidden-safely" data-action="toggle-bot" aria-hidden="true"></div>
+        <div id="chat-window" class="chat-window hidden-safely" role="dialog" aria-modal="true" aria-label="MBTECH AI chat" aria-hidden="true">
             <div class="bg-gradient-to-r from-brand-blue to-[#004494] p-4 flex justify-between items-center text-white rounded-t-3xl">
                 <div class="flex items-center gap-3">
                     <img src="/logo.png" class="w-8 h-8 rounded bg-white p-1 object-contain" alt="Bot avatar">

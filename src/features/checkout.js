@@ -16,25 +16,10 @@ export function configureCheckoutPaymentOptions() {
   const whatsapp = $('btn-whatsapp-co');
   const divider = $('checkout-payment-divider');
   if (!container || !paystack || !whatsapp || !divider) return;
-
-  const signedIn = !!getState().user && !getState().user.isAnonymous;
-  const isMobile = window.matchMedia('(max-width: 767px)').matches;
-  const showPaystack = signedIn || !isMobile;
-
-  paystack.classList.toggle('hidden-safely', !showPaystack);
-  divider.classList.toggle('hidden-safely', !showPaystack);
-  paystack.classList.toggle('checkout-paystack-highlight', signedIn);
-
-  if (!showPaystack) {
-    container.prepend(whatsapp);
-  } else if (signedIn) {
-    container.prepend(paystack);
-    divider.after(whatsapp);
-  } else {
-    container.prepend(whatsapp);
-    whatsapp.after(divider);
-    divider.after(paystack);
-  }
+  container.prepend(paystack);
+  paystack.after(divider);
+  divider.after(whatsapp);
+  paystack.classList.add('checkout-paystack-highlight');
 }
 
 subscribe(configureCheckoutPaymentOptions);
@@ -97,11 +82,6 @@ async function saveOrder(order, ref) {
 export async function processCheckout(method, btn) {
   const s = getState();
   const type = s.checkoutType;
-  const signedIn = !!s.user && !s.user.isAnonymous;
-  if (method === 'paystack' && window.matchMedia('(max-width: 767px)').matches && !signedIn) {
-    toast('Pay with WhatsApp on mobile, or sign in to use Paystack.', 'info');
-    return;
-  }
   const isStore = type === 'store';
   const form = readForm(isStore);
   if (form.error) { toast(form.error, 'error'); $(form.field)?.focus(); return; }

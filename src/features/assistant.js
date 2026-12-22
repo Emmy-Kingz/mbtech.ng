@@ -46,6 +46,9 @@ export class Assistant {
     this.isOpen = !this.isOpen;
     const w = $('chat-window');
     w.classList.toggle('hidden-safely', !this.isOpen);
+    w.setAttribute('aria-hidden', String(!this.isOpen));
+    $('chat-backdrop')?.classList.toggle('hidden-safely', !this.isOpen);
+    document.body.classList.toggle('chat-open', this.isOpen);
     $('bot-fab').setAttribute('aria-expanded', String(this.isOpen));
     if (this.isOpen) {
       if (!this.greeted) { this.greet(); this.greeted = true; }

@@ -81,6 +81,7 @@ document.addEventListener('keydown', (e) => {
     if (menu && !menu.classList.contains('hidden-safely')) {
       toggleMobileMenu(false);
     }
+    if (window.mbtechBot?.isOpen) window.mbtechBot.toggle();
   }
 });
 $('current-year').textContent = new Date().getFullYear();
