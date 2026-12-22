@@ -68,13 +68,6 @@ export async function processCheckout(method, btn) {
   const form = readForm(isStore);
   if (form.error) { toast(form.error, 'error'); $(form.field)?.focus(); return; }
 
-  if (method === 'paystack' && (!s.user || s.user.isAnonymous)) {
-    closeModal('checkoutModal');
-    openModal('authModal');
-    toast('Please sign in to pay securely via Paystack.', 'info');
-    return;
-  }
-
   const items = cartList(type).map(({ id, name, title, price, qty, category }) => ({ id, name: name || title, price: Number(price || 0), qty: qty || 1, category: category || '' }));
   const total = cartTotal(type);
   if (!items.length || total <= 0) { toast('Your cart is empty.', 'error'); return; }
@@ -102,9 +95,10 @@ export async function processCheckout(method, btn) {
         await loadPaystack();
         const handler = window.PaystackPop.setup({
           key: PAYSTACK_KEY, email: form.email, amount: Math.round(total * 100), currency: 'NGN', ref,
+          channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
           metadata: { custom_fields: [{ display_name: 'Name', value: form.name }, { display_name: 'Items', value: summary }] },
           callback: (res) => {
-            if (res.status && res.status !== 'success') {
+            if (res.status !== 'success') {
               toast('Payment was not completed. Your order is saved; you can retry.', 'error');
               return;
             }
