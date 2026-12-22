@@ -1,5 +1,5 @@
 import { addDoc, serverTimestamp } from 'firebase/firestore';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from 'firebase/auth';
 import { auth, col } from '../lib/firebase.js';
 import { COLLECTIONS, WHATSAPP_NUM } from '../lib/config.js';
 import { getState, commit } from '../lib/store.js';
@@ -20,7 +20,19 @@ const AUTH_ERRORS = {
   'auth/invalid-email': 'Enter a valid email address.',
   'auth/too-many-requests': 'Too many attempts. Please wait a few minutes and try again.',
   'auth/network-request-failed': 'Network error. Check your connection and retry.',
+  'auth/popup-blocked': 'The Google sign-in window was blocked. Allow popups and try again.',
+  'auth/popup-closed-by-user': 'Google sign-in was cancelled.',
+  'auth/account-exists-with-different-credential': 'An account already exists with this email. Sign in with your original method.',
 };
+
+async function saveUserProfile(u) {
+  if (!u?.uid || !u.email) return;
+  await addDoc(col(COLLECTIONS.users), {
+    email: u.email,
+    name: u.displayName || u.email.split('@')[0],
+    createdAt: serverTimestamp(),
+  });
+}
 
 export function setAuthMode(login) {
   commit((st) => { st.authLoginMode = login; });
@@ -36,6 +48,18 @@ export function setAuthMode(login) {
 export const logout = async () => { await signOut(auth); toast('Logged out successfully'); };
 
 export function initForms() {
+  // Complete Google sign-in when a redirect fallback is used.
+  getRedirectResult(auth).then(async (result) => {
+    if (!result?.user) return;
+    const u = result.user;
+    await saveUserProfile(u).catch(() => {});
+    track('login');
+    closeModal('authModal');
+    toast('Welcome!');
+  }).catch((err) => {
+    if (err?.code) toast(AUTH_ERRORS[err.code] || 'Google sign-in could not be completed. Please try again.', 'error');
+  });
+
   // ---- Auth ----
   $('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -48,8 +72,8 @@ export function initForms() {
       try {
         if (getState().authLoginMode) await signInWithEmailAndPassword(auth, email, pass);
         else {
-          await createUserWithEmailAndPassword(auth, email, pass);
-          if (name) await addDoc(col(COLLECTIONS.users), { email, name, createdAt: serverTimestamp() }).catch(() => {});
+          const credential = await createUserWithEmailAndPassword(auth, email, pass);
+          if (name) await saveUserProfile({ uid: credential.user.uid, email: credential.user.email, displayName: name }).catch(() => {});
           track('sign_up');
         }
         closeModal('authModal');
@@ -57,6 +81,31 @@ export function initForms() {
         toast(getState().authLoginMode ? 'Welcome back!' : 'Account created!');
       } catch (err) {
         toast(AUTH_ERRORS[err.code] || 'Something went wrong. Please try again.', 'error');
+      }
+    });
+  });
+
+  $('authGoogleBtn')?.addEventListener('click', async () => {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    await withBusy($('authGoogleBtn'), 'Connecting…', async () => {
+      try {
+        const credential = await signInWithPopup(auth, provider);
+        await saveUserProfile(credential.user).catch(() => {});
+        track('login');
+        closeModal('authModal');
+        toast('Welcome!');
+      } catch (err) {
+        if (err.code === 'auth/popup-blocked') {
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redirectErr) {
+            toast(AUTH_ERRORS[redirectErr.code] || 'Could not open Google sign-in.', 'error');
+            return;
+          }
+        }
+        toast(AUTH_ERRORS[err.code] || 'Could not sign in with Google. Please try again.', 'error');
       }
     });
   });

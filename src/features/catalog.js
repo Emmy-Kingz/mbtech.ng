@@ -58,7 +58,7 @@ const emptyState = (icon, title, text) => `
   </div>`;
 
 const homeProductCard = (p) => `
-  <button type="button" data-action="view-product" data-id="${esc(p.id)}" class="text-left group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:border-emerald-300 transition-all flex flex-col focus-visible:ring-2 focus-visible:ring-brand-green">
+  <a href="#store" class="text-left group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:border-emerald-300 transition-all flex flex-col focus-visible:ring-2 focus-visible:ring-brand-green">
     <div class="relative aspect-square bg-slate-100 overflow-hidden p-4">
       ${img(p.image, 'w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-500', p.name)}
       ${p.type === 'service' ? '<span class="absolute top-3 left-3 bg-slate-900/80 text-white text-[9px] font-bold px-2 py-1 rounded-full uppercase">Service</span>' : ''}
@@ -71,7 +71,7 @@ const homeProductCard = (p) => `
         <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">Shop now</span>
       </div>
     </div>
-  </button>`;
+  </a>`;
 
 const updateCard = (u, tight = false) => `
   <button type="button" data-action="view-update" data-id="${esc(u.id)}" class="text-left bg-white border border-slate-200 rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl hover:border-brand-blue/30 transition-all group flex flex-col h-full">

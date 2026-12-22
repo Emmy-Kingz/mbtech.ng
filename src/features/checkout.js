@@ -13,6 +13,7 @@ let paystackLoading;
 /** Load Paystack only when someone actually checks out (was blocking every page load). */
 function loadPaystack() {
   if (window.PaystackPop) return Promise.resolve();
+  if (!PAYSTACK_KEY) return Promise.reject(new Error('Paystack is not configured.'));
   paystackLoading ??= new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = 'https://js.paystack.co/v1/inline.js';
@@ -99,23 +100,26 @@ export async function processCheckout(method, btn) {
       try {
         await saveOrder(order, ref);
         await loadPaystack();
+        const handler = window.PaystackPop.setup({
+          key: PAYSTACK_KEY, email: form.email, amount: Math.round(total * 100), currency: 'NGN', ref,
+          metadata: { custom_fields: [{ display_name: 'Name', value: form.name }, { display_name: 'Items', value: summary }] },
+          callback: (res) => {
+            if (res.status && res.status !== 'success') {
+              toast('Payment was not completed. Your order is saved; you can retry.', 'error');
+              return;
+            }
+            finish();
+            track('purchase', { transaction_id: res.reference || ref, value: total, currency: 'NGN' });
+            toast('Payment received. We are confirming it now.');
+            window.location.href = waLink(WHATSAPP_NUM, waMsg(`Payment made via Paystack (txn ${res.reference || ref}). Please confirm my ${isStore ? 'order' : 'enrollment'}.`));
+          },
+          onClose: () => toast('Payment window closed. Your order is saved; you can retry any time.', 'info'),
+        });
+        handler.openIframe();
       } catch (err) {
-        console.warn('Order setup failed:', err);
-        toast(err.message?.includes('Paystack') ? err.message : 'Could not start payment. Please try again or use WhatsApp.', 'error');
-        return;
+        console.warn('Paystack setup failed:', err);
+        toast(err.message?.includes('Paystack') || err.message?.includes('configured') ? err.message : 'Could not start payment. Please try again or use WhatsApp.', 'error');
       }
-      const handler = window.PaystackPop.setup({
-        key: PAYSTACK_KEY, email: form.email, amount: Math.round(total * 100), currency: 'NGN', ref,
-        metadata: { custom_fields: [{ display_name: 'Name', value: form.name }, { display_name: 'Items', value: summary }] },
-        callback: (res) => {
-          finish();
-          track('purchase', { transaction_id: ref, value: total, currency: 'NGN' });
-          toast('Payment received. We are confirming it now.');
-          window.location.href = waLink(WHATSAPP_NUM, waMsg(`Payment made via Paystack (txn ${res.reference}). Please confirm my ${isStore ? 'order' : 'enrollment'}.`));
-        },
-        onClose: () => toast('Payment window closed. Your order is saved; you can retry any time.', 'info'),
-      });
-      handler.openIframe();
     });
     return;
   }
