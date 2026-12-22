@@ -36,12 +36,12 @@ function isIosDevice() {
 }
 
 function updateInstallButtons() {
+  // Install availability is handled by the chatbot offer, not persistent nav buttons.
+}
+
+export function canOfferAppInstall() {
   const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-  document.querySelectorAll('[data-install-app]').forEach((button) => {
-    const available = !standalone && (!!installPrompt || isIosDevice());
-    button.classList.toggle('hidden', !available);
-    if (available) button.classList.add('flex');
-  });
+  return !standalone && (!!installPrompt || isIosDevice());
 }
 
 export async function installApp() {

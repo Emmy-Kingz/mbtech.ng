@@ -7,7 +7,7 @@ import { closeDetail } from './router.js';
 import { LEGAL } from '../lib/legal.js';
 import { SITE_URL } from '../lib/config.js';
 import { esc } from '../lib/utils.js';
-import { toggleTheme, installApp } from './pwa.js';
+import { toggleTheme } from './pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const DETAIL_MODALS = new Set(['storeModal', 'courseModal', 'readModal']);
@@ -68,12 +68,15 @@ const handlers = {
   'filter-course': (el) => commit((st) => { st.filters.course.cat = el.dataset.value; }),
   share: () => share(),
   'toggle-theme': () => toggleTheme(),
-  'install-app': () => installApp(),
 };
 
 export function initActions() {
   // One delegated listener replaces ~60 inline onclick handlers (and lets us drop 'unsafe-inline' scripts later).
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-bot-install]')) {
+      window.mbtechBot.installFromChat();
+      return;
+    }
     const el = e.target.closest('[data-action]');
     if (!el) return;
     const acts = el.dataset.action.split(/\s+/);

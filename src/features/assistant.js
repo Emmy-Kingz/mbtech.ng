@@ -5,6 +5,7 @@ import { normalizeChatQuery, extractChatBudget, rankChatItems } from './assistan
 import { refreshIcons } from '../lib/ui.js';
 import { addDoc, serverTimestamp } from 'firebase/firestore';
 import { col } from '../lib/firebase.js';
+import { canOfferAppInstall, installApp } from './pwa.js';
 
 const $ = (id) => document.getElementById(id);
 const NAME = 'MBTECH AI';
@@ -30,6 +31,14 @@ export class Assistant {
     this.lastIntent = null;
     this.pendingTimer = null;
     this.pendingSalesEnquiry = '';
+    this.interactionCount = 0;
+    this.installOfferShown = false;
+    this.installOfferTimer = null;
+    try {
+      this.installOfferShown = sessionStorage.getItem('mbtech.chat.install-offered') === '1';
+    } catch {
+      // Session storage can be unavailable in private browsing.
+    }
     subscribe(() => this.refreshSalesIdentity());
   }
 
@@ -55,10 +64,15 @@ export class Assistant {
       this.quick();
       this.restoreHistory();
       $('chat-input')?.focus();
+      this.scheduleInstallOffer();
     } else if (this.pendingTimer) {
       clearTimeout(this.pendingTimer);
       this.pendingTimer = null;
       $('bot-typing')?.remove();
+    }
+    if (!this.isOpen && this.installOfferTimer) {
+      clearTimeout(this.installOfferTimer);
+      this.installOfferTimer = null;
     }
   }
 
@@ -120,6 +134,8 @@ export class Assistant {
 
   trigger(txt) {
     this.add(txt, '', 'user');
+    this.interactionCount += 1;
+    if (this.interactionCount >= 3) this.offerAppInstall();
     const c = $('chat-messages');
     const t = document.createElement('div');
     t.id = 'bot-typing'; t.className = 'msg-bubble bot-msg typing-indicator';
@@ -262,6 +278,31 @@ export class Assistant {
       if (submit) { submit.disabled = false; submit.textContent = 'Send to Sales team'; }
       this.add('I could not submit the enquiry right now. Please retry, or contact us directly on WhatsApp.');
     }
+  }
+
+  scheduleInstallOffer() {
+    if (this.installOfferShown || this.installOfferTimer) return;
+    this.installOfferTimer = setTimeout(() => {
+      this.installOfferTimer = null;
+      this.offerAppInstall();
+    }, 45000);
+  }
+
+  offerAppInstall() {
+    if (!this.isOpen || this.installOfferShown || !canOfferAppInstall()) return;
+    this.installOfferShown = true;
+    try { sessionStorage.setItem('mbtech.chat.install-offered', '1'); } catch {
+      // Session storage can be unavailable in private browsing.
+    }
+    this.add('Want faster access to MBTECH?', `
+      <div class="mt-2 rounded-xl border border-blue-100 bg-blue-50 p-3">
+        <p class="text-[11px] text-slate-600 leading-relaxed">Add MBTECH to your home screen for quick access, without a persistent install button.</p>
+        <button type="button" data-bot-install class="mt-3 w-full py-2.5 rounded-lg bg-brand-blue text-white text-xs font-bold">Add MBTECH to Home Screen</button>
+      </div>`);
+  }
+
+  async installFromChat() {
+    await installApp();
   }
 
   quick() {
