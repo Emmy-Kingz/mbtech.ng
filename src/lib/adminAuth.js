@@ -17,3 +17,16 @@ export async function isAdminUser(user) {
     return false;
   }
 }
+
+export async function isSuperAdminUser(user) {
+  if (!user || user.isAnonymous) return false;
+  try {
+    const token = await user.getIdTokenResult();
+    if (token.claims.superadmin === true) return true;
+    const snap = await getDoc(doc(db, 'superadmins', user.uid));
+    return snap.exists();
+  } catch (err) {
+    console.warn('Super-admin check failed:', err.code || err.message);
+    return false;
+  }
+}

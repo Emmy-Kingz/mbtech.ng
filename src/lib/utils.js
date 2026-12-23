@@ -3,6 +3,13 @@ const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;
 /** Escape for HTML text AND attribute context (the original omitted quotes -> attribute injection). */
 export const esc = (s) => String(s ?? '').replace(/[&<>"'`]/g, (m) => ESC[m]);
 
+/** Neutralize spreadsheet formulas before exporting attacker-controlled text. */
+export const csvCell = (value) => {
+  let text = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return text.replace(/\r\n|\r|\n/g, ' ');
+};
+
 /** Allow only http(s) / same-origin image URLs; anything else falls back. */
 export const safeUrl = (u, fallback = '/logo.png') => {
   try {

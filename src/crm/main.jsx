@@ -11,7 +11,8 @@ import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebas
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID } from '../lib/config.js';
-import { isAdminUser } from '../lib/adminAuth.js';
+import { isAdminUser, isSuperAdminUser } from '../lib/adminAuth.js';
+import { csvCell } from '../lib/utils.js';
 import '../styles/admin.css';
 
 const appId = APP_ID;
@@ -71,11 +72,9 @@ const appId = APP_ID;
             );
         }
 
-        function OrderDetailsModal({ order, currentUserEmail, onClose, onUpdateStatus, onUpdatePaymentStatus, onDeleteOrder }) {
+        function OrderDetailsModal({ order, isSuperAdmin, onClose, onUpdateStatus, onUpdatePaymentStatus, onDeleteOrder }) {
             const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
             if (!order) return null;
-
-            const isSuperAdmin = currentUserEmail === 'emmanuel.amobi03@gmail.com';
 
             return (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay bg-slate-900/60 backdrop-blur-sm">
@@ -247,6 +246,7 @@ const appId = APP_ID;
         function App() {
             const [hasAdminAccess, setHasAdminAccess] = useState(false);
             const [currentUserEmail, setCurrentUserEmail] = useState('');
+            const [isSuperAdmin, setIsSuperAdmin] = useState(false);
             const [isAuthenticating, setIsAuthenticating] = useState(false);
             const [authError, setAuthError] = useState('');
             const [username, setUsername] = useState('');
@@ -281,6 +281,7 @@ const appId = APP_ID;
                         setCurrentUserEmail(ok ? user.email : '');
                         if (user && !user.isAnonymous && !ok) setAuthError('This account is not on the admins list.');
                     });
+                    isSuperAdminUser(user).then(setIsSuperAdmin);
                 });
                 return () => unsubscribe();
             }, []);
@@ -400,7 +401,7 @@ const appId = APP_ID;
             const exportOrders = () => {
                 if (filteredOrders.length === 0) return showToast('No orders match the current filters', 'info');
                 const headers = ['Order ID', 'Date', 'Customer', 'Email', 'Phone', 'Amount', 'Payment Status', 'Fulfillment Status'];
-                const escapeCsv = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+                const escapeCsv = (value) => `"${csvCell(value).replaceAll('"', '""')}"`;
                 const rows = filteredOrders.map((order) => [
                     order.id,
                     order.createdAt?.seconds ? new Date(order.createdAt.seconds * 1000).toISOString() : '',
@@ -557,7 +558,7 @@ const appId = APP_ID;
                             <div className="flex items-center gap-4">
                                 <div className="hidden md:flex flex-col text-right">
                                     <span className="text-xs font-bold text-slate-900 leading-tight">{currentUserEmail}</span>
-                                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">{currentUserEmail === 'emmanuel.amobi03@gmail.com' ? 'Super Admin' : 'Admin'}</span>
+                                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">{isSuperAdmin ? 'Super Admin' : 'Admin'}</span>
                                 </div>
                                 <button onClick={handleLogout} className="text-slate-500 hover:text-red-600 font-bold text-sm flex items-center gap-2 transition-colors bg-slate-50 hover:bg-red-50 px-4 py-2 rounded-lg"><LogOut size={16}/> <span className="hidden sm:inline">Logout</span></button>
                             </div>
@@ -815,7 +816,7 @@ const appId = APP_ID;
                     
                     <OrderDetailsModal 
                         order={selectedOrder} 
-                        currentUserEmail={currentUserEmail}
+                        isSuperAdmin={isSuperAdmin}
                         onClose={() => setSelectedOrder(null)} 
                         onUpdateStatus={updateOrderStatus} 
                         onUpdatePaymentStatus={updatePaymentStatus}

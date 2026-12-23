@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { esc, normalizePhone, isEmail, naira, orderRef, safeUrl } from './utils.js';
+import { esc, normalizePhone, isEmail, naira, orderRef, safeUrl, csvCell } from './utils.js';
 
 describe('esc', () => {
   it('escapes quotes so attribute injection is impossible', () => {
@@ -8,6 +8,18 @@ describe('esc', () => {
     expect(esc('<script>')).toBe('&lt;script&gt;');
   });
   it('handles nullish', () => { expect(esc(null)).toBe(''); expect(esc(undefined)).toBe(''); });
+});
+
+describe('csvCell', () => {
+  it('neutralizes spreadsheet formulas', () => {
+    expect(csvCell('=WEBSERVICE("A1")')).toBe("'=WEBSERVICE(\"A1\")");
+    expect(csvCell('+SUM(A1:A2)')).toBe("'+SUM(A1:A2)");
+    expect(csvCell('-1')).toBe("'-1");
+    expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
+  });
+  it('removes embedded line breaks', () => {
+    expect(csvCell('hello\r\nworld')).toBe('hello world');
+  });
 });
 
 describe('normalizePhone', () => {
