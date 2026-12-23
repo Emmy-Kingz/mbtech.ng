@@ -96,11 +96,23 @@ service cloud.firestore {
 
       // ---------- registered users' profile stubs ----------
       match /mbtech_users/{id} {
-        allow create: if isRealUser()
-          && onlyKeys(['email','name','createdAt'])
+        allow create: if isRealUser() && request.auth.uid == id
+          && onlyKeys(['email','name','phone','address','createdAt','updatedAt'])
+          && hasKeys(['email','name','createdAt'])
           && str(request.resource.data.name, 1, 100)
-          && request.resource.data.email == request.auth.token.email;
-        allow read, update, delete: if isAdmin();
+          && request.resource.data.email == request.auth.token.email
+          && (!('phone' in request.resource.data) || str(request.resource.data.phone, 0, 20))
+          && (!('address' in request.resource.data) || str(request.resource.data.address, 0, 500));
+        allow read: if isAdmin() || (isRealUser() && request.auth.uid == id);
+        allow update: if isRealUser() && request.auth.uid == id
+          && onlyKeys(['email','name','phone','address','createdAt','updatedAt'])
+          && hasKeys(['email','name','createdAt','updatedAt'])
+          && str(request.resource.data.name, 1, 100)
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (!('phone' in request.resource.data) || str(request.resource.data.phone, 0, 20))
+          && (!('address' in request.resource.data) || str(request.resource.data.address, 0, 500));
+        allow delete: if false;
       }
 
       // ---------- internal CRM notes ----------

@@ -1,7 +1,7 @@
-import { addDoc, serverTimestamp } from 'firebase/firestore';
+import { addDoc, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from 'firebase/auth';
-import { auth, col } from '../lib/firebase.js';
-import { COLLECTIONS, WHATSAPP_NUM } from '../lib/config.js';
+import { auth, col, db } from '../lib/firebase.js';
+import { APP_ID, COLLECTIONS, WHATSAPP_NUM } from '../lib/config.js';
 import { getState, commit } from '../lib/store.js';
 import { toast, openModal, closeModal, withBusy } from '../lib/ui.js';
 import { isEmail, normalizePhone, waLink, storage } from '../lib/utils.js';
@@ -27,11 +27,12 @@ const AUTH_ERRORS = {
 
 async function saveUserProfile(u) {
   if (!u?.uid || !u.email) return;
-  await addDoc(col(COLLECTIONS.users), {
+  await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', COLLECTIONS.users, u.uid), {
     email: u.email,
     name: u.displayName || u.email.split('@')[0],
     createdAt: serverTimestamp(),
-  });
+    updatedAt: serverTimestamp(),
+  }, { merge: true });
 }
 
 export function setAuthMode(login) {

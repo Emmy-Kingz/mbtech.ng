@@ -2,6 +2,7 @@ import { load, render, showProduct, showCourse, showUpdate } from './catalog.js'
 import { toggleMobileMenu, closeModal, refreshIcons } from '../lib/ui.js';
 import { track } from '../lib/consent.js';
 import { getState, subscribe } from '../lib/store.js';
+import { loadProfile } from './profile.js';
 
 const TITLES = {
   home: 'MBTECH NG | Tech Academy, Gadgets Store & Solar Solutions in Nigeria',
@@ -9,6 +10,7 @@ const TITLES = {
   store: 'Gadgets & Solar Store | MBTECH NG',
   connect: 'Talent Network, Internships & Gigs | MBTECH NG',
   info: 'News, Events & Insights | MBTECH NG',
+  profile: 'My Profile | MBTECH NG',
 };
 const NEEDS = { courses: ['courses'], store: ['products'], connect: ['gigs'], info: ['updates', 'events'] };
 const DETAIL = { store: showProduct, courses: showCourse, info: showUpdate };
@@ -21,6 +23,7 @@ export function handleRoute() {
   document.querySelectorAll('.page-view').forEach((el) => el.classList.toggle('active', el.id === 'view-' + name));
   document.title = TITLES[name] || TITLES.home;
   (NEEDS[name] || []).forEach(load);
+  if (name === 'profile') loadProfile();
 
   const tone = { store: 'text-brand-green', connect: 'text-brand-purple', info: 'text-brand-orange' }[name] || 'text-brand-blue';
   const base = { 'nav-link': 'text-slate-600', 'nav-link-mobile': 'text-slate-700', 'nav-link-bottom': 'text-slate-400' };

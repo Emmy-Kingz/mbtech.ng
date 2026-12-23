@@ -3,7 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { registerSW } from 'virtual:pwa-register';
 import { auth } from './lib/firebase.js';
 import { commit } from './lib/store.js';
-import { refreshIcons, toggleMobileMenu } from './lib/ui.js';
+import { refreshIcons, toggleMobileMenu, openModal } from './lib/ui.js';
 import { debounce } from './lib/utils.js';
 import { initConsent } from './lib/consent.js';
 import { load } from './features/catalog.js';
@@ -12,6 +12,8 @@ import { initActions } from './features/actions.js';
 import { initForms, setAuthMode } from './features/forms.js';
 import { Assistant } from './features/assistant.js';
 import { initPwaExperience } from './features/pwa.js';
+import { initProfile } from './features/profile.js';
+import { isAdminUser } from './lib/adminAuth.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,7 +36,18 @@ function paintAuth(u) {
   }
   if (authed && $('co-email') && !$('co-email').value) $('co-email').value = u.email;
 }
-onAuthStateChanged(auth, (u) => { commit((st) => { st.user = u; }); paintAuth(u); });
+onAuthStateChanged(auth, async (u) => {
+  commit((st) => { st.user = u; });
+  paintAuth(u);
+  if (u && !u.isAnonymous) {
+    const admin = await isAdminUser(u);
+    if (admin && !/\/admin\.html$/.test(location.pathname)) {
+      location.replace('/admin.html');
+    }
+  }
+});
+
+document.addEventListener('mbtech-open-auth', () => openModal('authModal'));
 
 // ---- Data: essentials immediately, the rest when idle (no more fixed 2.5s timer) ----
 const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
@@ -70,6 +83,7 @@ function initCounters() {
 window.mbtechBot = new Assistant();
 initActions();
 initForms();
+initProfile();
 initPwaExperience();
 setAuthMode(true);
 initConsent();

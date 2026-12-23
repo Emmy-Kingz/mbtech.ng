@@ -106,10 +106,10 @@
 
                 <!-- Auth State: Logged In -->
                 <div id="nav-user-view" class="hidden-safely items-center gap-3">
-                    <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200">
+                    <a href="#profile" class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 hover:border-brand-blue transition-colors" aria-label="Open profile">
                         <i data-lucide="user" class="w-3.5 h-3.5 text-brand-blue"></i>
                         <span id="nav-user-email" class="text-xs font-bold text-slate-600 truncate max-w-[120px]"></span>
-                    </div>
+                    </a>
                     <button data-action="logout" class="text-red-500 hover:text-red-700 p-1.5 rounded-full hover:bg-red-50 transition-colors" title="Logout"><i data-lucide="log-out" class="w-4 h-4"></i></button>
                 </div>
                 <button id="nav-login-btn" data-action="open-modal" data-modal="authModal" class="text-sm font-bold text-brand-blue hover:text-brand-blueHover transition-colors flex items-center gap-1.5">
@@ -148,9 +148,9 @@
                 </button>
 
                 <div id="mobile-user-view" class="hidden-safely flex-col gap-2 mt-2 pt-2 border-t border-slate-100">
-                    <div class="p-3.5 flex items-center gap-3 text-sm font-bold text-slate-600 bg-slate-50 rounded-xl">
+                    <a href="#profile" data-action="toggle-menu" class="p-3.5 flex items-center gap-3 text-sm font-bold text-slate-600 bg-slate-50 rounded-xl hover:bg-blue-50">
                         <i data-lucide="user" class="w-5 h-5 text-brand-blue"></i> <span id="mobile-user-email"></span>
-                    </div>
+                    </a>
                     <button data-action="toggle-menu logout" class="w-full py-3.5 bg-red-50 text-red-600 rounded-xl flex items-center justify-center font-bold">Logout</button>
                 </div>
                 <button id="mobile-login-btn" data-action="toggle-menu open-modal" data-modal="authModal" class="w-full mt-2 py-4 bg-brand-dark text-white rounded-xl flex items-center justify-center font-bold shadow-md gap-2">
@@ -733,6 +733,57 @@
                         <p class="text-slate-500 max-w-md mx-auto">Check back later or join the network above to get notified.</p>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- ================= PROFILE VIEW ================= -->
+        <section id="view-profile" class="page-view flex-1 bg-slate-50">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+                <div class="mb-8">
+                    <p class="text-xs font-black uppercase tracking-[0.2em] text-brand-blue mb-2">My Account</p>
+                    <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900">Profile</h1>
+                    <p class="text-sm text-slate-500 mt-2">Manage your account details and delivery information.</p>
+                </div>
+
+                <form id="profile-form" class="bg-white border border-slate-200 rounded-[2rem] shadow-sm p-6 md:p-8 space-y-5">
+                    <div class="flex items-center gap-4 pb-5 border-b border-slate-100">
+                        <div class="w-14 h-14 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center shrink-0">
+                            <i data-lucide="user" class="w-7 h-7"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-extrabold text-slate-900">Account information</p>
+                            <p class="text-xs text-slate-500 mt-1">Your email is managed securely by Firebase Authentication.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <label class="block">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Full Name</span>
+                            <input id="profile-name" type="text" required minlength="2" maxlength="100" autocomplete="name" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
+                        </label>
+                        <label class="block">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Email Address</span>
+                            <input id="profile-email" type="email" readonly autocomplete="email" class="w-full border border-slate-200 bg-slate-100 p-3.5 rounded-xl text-sm text-slate-500 outline-none cursor-not-allowed">
+                        </label>
+                        <label class="block sm:col-span-2">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Phone Number</span>
+                            <input id="profile-phone" type="tel" maxlength="20" autocomplete="tel" placeholder="0708 467 2771" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
+                        </label>
+                        <label class="block sm:col-span-2">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Delivery Address</span>
+                            <textarea id="profile-address" rows="3" maxlength="500" autocomplete="street-address" placeholder="Delivery address" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue resize-none"></textarea>
+                        </label>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                        <button id="profile-save" type="submit" class="flex-1 sm:flex-none px-6 py-3.5 bg-brand-blue text-white font-bold rounded-xl shadow-lg shadow-blue-500/20 hover:bg-brand-blueHover transition-colors flex items-center justify-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4"></i> Save Changes
+                        </button>
+                        <button id="profile-password-reset" type="button" class="flex-1 sm:flex-none px-6 py-3.5 bg-slate-100 text-slate-700 font-bold rounded-xl border border-slate-200 hover:bg-slate-200 transition-colors">
+                            Reset Password
+                        </button>
+                    </div>
+                </form>
             </div>
         </section>
 
