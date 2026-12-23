@@ -12,7 +12,7 @@ import { initActions } from './features/actions.js';
 import { initForms, setAuthMode } from './features/forms.js';
 import { Assistant } from './features/assistant.js';
 import { initPwaExperience } from './features/pwa.js';
-import { initProfile } from './features/profile.js';
+import { initProfile, loadProfile } from './features/profile.js';
 import { isAdminUser } from './lib/adminAuth.js';
 
 const $ = (id) => document.getElementById(id);
@@ -49,6 +49,7 @@ function paintAuth(u) {
 onAuthStateChanged(auth, async (u) => {
   commit((st) => { st.user = u; });
   paintAuth(u);
+  if (u && !u.isAnonymous && location.hash === '#profile') loadProfile();
   if (u && !u.isAnonymous) {
     const admin = await isAdminUser(u);
     if (admin && !/\/admin\.html$/.test(location.pathname)) {

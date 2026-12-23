@@ -1,19 +1,28 @@
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { updateProfile } from 'firebase/auth';
+import { onAuthStateChanged, updateProfile } from 'firebase/auth';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID, COLLECTIONS } from '../lib/config.js';
-import { getState } from '../lib/store.js';
 import { normalizePhone } from '../lib/utils.js';
 import { toast, withBusy, refreshIcons } from '../lib/ui.js';
 
 const $ = (id) => document.getElementById(id);
 let profileCreatedAt = null;
 
+function waitForAuthUser() {
+  if (auth.currentUser) return Promise.resolve(auth.currentUser);
+  return new Promise((resolve) => {
+    let unsubscribe = () => {};
+    unsubscribe = onAuthStateChanged(auth, (u) => {
+      unsubscribe?.();
+      resolve(u);
+    });
+  });
+}
+
 export async function loadProfile() {
-  const u = getState().user;
+  const u = await waitForAuthUser();
   if (!u || u.isAnonymous) {
-    location.hash = '#home';
     openProfileAuth();
     return;
   }
@@ -43,7 +52,7 @@ function openProfileAuth() {
 export function initProfile() {
   $('profile-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const u = getState().user;
+    const u = auth.currentUser;
     if (!u || u.isAnonymous) return openProfileAuth();
 
     const name = $('profile-name').value.trim();
@@ -75,7 +84,7 @@ export function initProfile() {
   });
 
   $('profile-password-reset')?.addEventListener('click', async () => {
-    const u = getState().user;
+    const u = auth.currentUser;
     if (!u?.email) return toast('Sign in to reset your password.', 'error');
     try {
       await sendPasswordResetEmail(auth, u.email);
