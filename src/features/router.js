@@ -13,7 +13,12 @@ const TITLES = {
   profile: 'My Profile | MBTECH NG',
 };
 const NEEDS = { courses: ['courses'], store: ['products'], connect: ['gigs'], info: ['updates', 'events'] };
-const DETAIL = { store: showProduct, courses: showCourse, info: showUpdate };
+
+function openDetail(name, id) {
+  if (name === 'store') showProduct(id);
+  else if (name === 'courses') showCourse(id);
+  else if (name === 'info') showUpdate(id);
+}
 
 /** Hash routes: #store, #store/<productId> (shareable deep link), #courses/<id>, #info/<id>. */
 export function handleRoute() {
@@ -46,7 +51,7 @@ export function handleRoute() {
   track('page_view', { page_title: document.title, page_path: location.hash || '#home' });
 
   // Deep link -> open the matching detail once its data has arrived.
-  if (id && DETAIL[name]) pendingDetail = { name, id };
+  if (id && (name === 'store' || name === 'courses' || name === 'info')) pendingDetail = { name, id };
   tryOpenPending();
 }
 
@@ -55,7 +60,10 @@ export function tryOpenPending() {
   if (!pendingDetail) return;
   const { name, id } = pendingDetail;
   const key = { store: 'products', courses: 'courses', info: 'updates' }[name];
-  if (getState().data[key].some((x) => x.id === id)) { pendingDetail = null; DETAIL[name](id); }
+  if (getState().data[key].some((x) => x.id === id)) {
+    pendingDetail = null;
+    openDetail(name, id);
+  }
 }
 subscribe(tryOpenPending);
 
