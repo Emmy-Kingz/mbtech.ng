@@ -3,12 +3,27 @@ import { db } from '../lib/firebase.js';
 import { COLLECTIONS, PAYSTACK_KEY, WHATSAPP_NUM, APP_ID } from '../lib/config.js';
 import { getState, commit, cartList, cartTotal, subscribe } from '../lib/store.js';
 import { naira, normalizePhone, isEmail, orderRef, waLink } from '../lib/utils.js';
-import { openModal, closeModal, toast, withBusy } from '../lib/ui.js';
+import { openModal, closeModal, toast, withBusy, refreshIcons } from '../lib/ui.js';
 import { clearCart } from './cart.js';
 import { track } from '../lib/consent.js';
 
 const $ = (id) => document.getElementById(id);
 let paystackLoading;
+
+function setPaystackAvailability(available, checking = false) {
+  const button = $('btn-paystack-co');
+  if (!button) return;
+  button.disabled = !available;
+  button.classList.toggle('opacity-60', !available);
+  button.classList.toggle('cursor-not-allowed', !available);
+  button.setAttribute('aria-busy', String(checking));
+  button.innerHTML = checking
+    ? '<i data-lucide="loader-2" class="w-[18px] h-[18px] animate-spin"></i> Checking Paystack...'
+    : available
+      ? '<i data-lucide="credit-card" class="w-[18px] h-[18px]"></i> Pay with Paystack'
+      : '<i data-lucide="shield-alert" class="w-[18px] h-[18px]"></i> Paystack Unavailable';
+  refreshIcons();
+}
 
 export function configureCheckoutPaymentOptions() {
   const container = $('checkout-payment-options');
@@ -20,6 +35,7 @@ export function configureCheckoutPaymentOptions() {
   paystack.after(divider);
   divider.after(whatsapp);
   paystack.classList.add('checkout-paystack-highlight');
+  setPaystackAvailability(Boolean(PAYSTACK_KEY), true);
 }
 
 subscribe(configureCheckoutPaymentOptions);
@@ -56,8 +72,9 @@ export function openCheckout(type) {
   const u = getState().user;
   if (u && !u.isAnonymous && u.email && !$('co-email').value) $('co-email').value = u.email;
   configureCheckoutPaymentOptions();
-  if (u && !u.isAnonymous) loadPaystack().catch(() => {});
-  else if (!window.matchMedia('(max-width: 767px)').matches) loadPaystack().catch(() => {});
+  loadPaystack()
+    .then(() => setPaystackAvailability(true))
+    .catch(() => setPaystackAvailability(false));
   track('begin_checkout', { value: cartTotal(type), currency: 'NGN' });
   openModal('checkoutModal');
 }

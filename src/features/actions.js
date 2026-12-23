@@ -61,6 +61,10 @@ const handlers = {
   'toggle-cart': (el) => toggleCart(el.dataset.type, el.dataset.id),
   qty: (el) => changeQty(el.dataset.id, Number(el.dataset.delta)),
   'view-product': (el) => { location.hash = `#store/${el.dataset.id}`; },
+  'shop-home-product': (el) => {
+    toggleCart('store', el.dataset.id);
+    location.hash = `#store/${el.dataset.id}`;
+  },
   'view-course': (el) => { location.hash = `#courses/${el.dataset.id}`; },
   'view-update': (el) => { location.hash = `#info/${el.dataset.id}`; },
   'apply-gig': (el) => { if (location.hash !== '#connect') location.hash = '#connect'; setTimeout(() => applyGig(el.dataset.id), 60); },
