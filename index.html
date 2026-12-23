@@ -122,6 +122,9 @@
                 <button type="button" data-action="toggle-theme" class="theme-toggle p-2 text-slate-600" aria-label="Switch color theme">
                     <i data-lucide="sun" class="theme-icon w-5 h-5"></i>
                 </button>
+                <a id="mobile-profile-bubble" href="#profile" aria-label="Open profile" class="hidden-safely w-9 h-9 rounded-full bg-brand-blue text-white items-center justify-center shadow-md shadow-blue-500/20 border-2 border-white ring-1 ring-brand-blue/10">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                </a>
                 <a href="#store" id="mobile-cart-badge" aria-label="Open store cart" class="hidden-safely bg-brand-blue text-white w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold relative">
                     <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                     <span id="mobile-cart-count" class="absolute -top-1 -right-1 bg-brand-orange text-white w-4 h-4 rounded-full text-[10px] flex items-center justify-center border border-white">0</span>
@@ -148,8 +151,13 @@
                 </button>
 
                 <div id="mobile-user-view" class="hidden-safely flex-col gap-2 mt-2 pt-2 border-t border-slate-100">
-                    <a href="#profile" data-action="toggle-menu" class="p-3.5 flex items-center gap-3 text-sm font-bold text-slate-600 bg-slate-50 rounded-xl hover:bg-blue-50">
-                        <i data-lucide="user" class="w-5 h-5 text-brand-blue"></i> <span id="mobile-user-email"></span>
+                    <a href="#profile" data-action="toggle-menu" class="p-3.5 flex items-center gap-3 text-slate-600 bg-slate-50 rounded-xl hover:bg-blue-50 border border-slate-100">
+                        <span class="w-10 h-10 rounded-full bg-brand-blue text-white flex items-center justify-center font-black shrink-0"><i data-lucide="user" class="w-5 h-5"></i></span>
+                        <span class="min-w-0 flex-1">
+                            <span id="mobile-profile-name" class="block text-sm font-extrabold text-slate-900 truncate">My Profile</span>
+                            <span id="mobile-user-email" class="block text-xs text-slate-500 truncate"></span>
+                        </span>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
                     </a>
                     <button data-action="toggle-menu logout" class="w-full py-3.5 bg-red-50 text-red-600 rounded-xl flex items-center justify-center font-bold">Logout</button>
                 </div>
@@ -738,14 +746,23 @@
 
         <!-- ================= PROFILE VIEW ================= -->
         <section id="view-profile" class="page-view flex-1 bg-slate-50">
-            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-                <div class="mb-8">
-                    <p class="text-xs font-black uppercase tracking-[0.2em] text-brand-blue mb-2">My Account</p>
-                    <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900">Profile</h1>
-                    <p class="text-sm text-slate-500 mt-2">Manage your account details and delivery information.</p>
+            <div class="relative overflow-hidden bg-slate-900 px-4 py-10 md:py-14">
+                <div class="absolute inset-0 bg-gradient-to-br from-brand-blue/20 via-slate-900 to-slate-950"></div>
+                <div class="absolute -right-20 -top-20 w-64 h-64 bg-brand-orange/10 rounded-full blur-3xl"></div>
+                <div class="relative max-w-3xl mx-auto flex items-center gap-4">
+                    <div class="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-white/10 border border-white/10 text-white flex items-center justify-center backdrop-blur">
+                        <i data-lucide="user" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-[0.2em] text-blue-300 mb-1">My Account</p>
+                        <h1 class="text-3xl md:text-4xl font-extrabold text-white">Profile</h1>
+                        <p class="text-sm text-slate-300 mt-1">Manage your account and delivery information.</p>
+                    </div>
                 </div>
+            </div>
 
-                <form id="profile-form" class="bg-white border border-slate-200 rounded-[2rem] shadow-sm p-6 md:p-8 space-y-5">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+                <form id="profile-form" class="bg-white border border-slate-200 rounded-[2rem] shadow-xl shadow-slate-200/50 p-5 sm:p-8 space-y-5">
                     <div class="flex items-center gap-4 pb-5 border-b border-slate-100">
                         <div class="w-14 h-14 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center shrink-0">
                             <i data-lucide="user" class="w-7 h-7"></i>

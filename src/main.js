@@ -26,6 +26,12 @@ document.addEventListener('error', (e) => {
 // ---- Auth-aware nav ----
 function paintAuth(u) {
   const authed = !!u && !u.isAnonymous;
+  const displayName = u?.displayName || u?.email?.split('@')[0] || 'My Profile';
+  const profileBubble = $('mobile-profile-bubble');
+  if (profileBubble) {
+    profileBubble.classList.toggle('hidden-safely', !authed);
+    profileBubble.classList.toggle('flex', authed);
+  }
   for (const [view, btn, email, flex] of [['nav-user-view', 'nav-login-btn', 'nav-user-email', true], ['mobile-user-view', 'mobile-login-btn', 'mobile-user-email', true]]) {
     const v = $(view); const b = $(btn);
     if (!v || !b) continue;
@@ -33,6 +39,10 @@ function paintAuth(u) {
     v.classList.toggle('flex', authed && flex);
     b.classList.toggle('hidden-safely', authed);
     if (authed) $(email).textContent = u.email || '';
+  }
+  if (authed) {
+    if ($('nav-user-email')) $('nav-user-email').textContent = displayName;
+    if ($('mobile-profile-name')) $('mobile-profile-name').textContent = displayName;
   }
   if (authed && $('co-email') && !$('co-email').value) $('co-email').value = u.email;
 }
