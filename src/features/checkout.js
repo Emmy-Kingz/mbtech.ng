@@ -109,15 +109,16 @@ export async function processCheckout(method, btn) {
   if (method === 'paystack') {
     await withBusy(btn, 'Opening Paystack…', async () => {
       try {
-        // Save in parallel; do not make the Paystack loader wait on Firestore.
-        void saveOrder(order, ref).catch((err) => console.warn('Order save failed:', err.code || err.message));
+        // The webhook may arrive as soon as Paystack opens. Persist first so it can
+        // always find the reference and re-price the order server-side.
+        await saveOrder(order, ref);
         await loadPaystack();
         const handler = window.PaystackPop.setup({
           key: PAYSTACK_KEY, email: form.email, amount: Math.round(total * 100), currency: 'NGN', ref,
           channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
           metadata: { custom_fields: [{ display_name: 'Name', value: form.name }, { display_name: 'Items', value: summary }] },
           callback: (res) => {
-            if (res.status !== 'success') {
+            if (res.status !== 'success' || res.reference !== ref) {
               toast('Payment was not completed. Your order is saved; you can retry.', 'error');
               return;
             }

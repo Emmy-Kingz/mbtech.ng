@@ -48,7 +48,14 @@ export const paystackWebhook = onRequest({ secrets: [PAYSTACK_SECRET_KEY], cors:
 
   const paid = Number(data.amount) / 100;
   const want = await expectedTotal(order.items || []);
-  const ok = data.currency === 'NGN' && want !== null && paid === want;
+  const ok = order.paymentMethod === 'paystack'
+    && order.transactionRef === ref
+    && data.currency === 'NGN'
+    && want !== null
+    && paid === want
+    && Number(order.totalAmount) === want
+    && Number.isInteger(data.amount)
+    && data.amount === Math.round(want * 100);
 
   await orderRef.update(ok
     ? { status: 'Paid', paymentStatus: 'Paid', paidAmount: paid, paidAt: FieldValue.serverTimestamp(), paystackId: data.id }
