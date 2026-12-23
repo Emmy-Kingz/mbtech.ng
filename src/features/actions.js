@@ -8,6 +8,7 @@ import { LEGAL } from '../lib/legal.js';
 import { SITE_URL } from '../lib/config.js';
 import { esc } from '../lib/utils.js';
 import { toggleTheme } from './pwa.js';
+import { openProfileOverlay } from './profile.js';
 
 const $ = (id) => document.getElementById(id);
 const DETAIL_MODALS = new Set(['storeModal', 'courseModal', 'readModal']);
@@ -55,6 +56,10 @@ const handlers = {
   logout: () => logout(),
   'toggle-auth-mode': () => setAuthMode(!getState().authLoginMode),
   'toggle-bot': () => window.mbtechBot.toggle(),
+  'open-profile': () => {
+    toggleMobileMenu(false);
+    openProfileOverlay();
+  },
   'checkout-store': () => openCheckout('store'),
   'checkout-course': () => openCheckout('courses'),
   'clear-gig': () => clearSelectedGig(),

@@ -106,10 +106,10 @@
 
                 <!-- Auth State: Logged In -->
                 <div id="nav-user-view" class="hidden-safely items-center gap-3">
-                    <a href="#profile" class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 hover:border-brand-blue transition-colors" aria-label="Open profile">
+                    <button type="button" data-action="open-profile" class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 hover:border-brand-blue transition-colors" aria-label="Open profile">
                         <i data-lucide="user" class="w-3.5 h-3.5 text-brand-blue"></i>
                         <span id="nav-user-email" class="text-xs font-bold text-slate-600 truncate max-w-[120px]"></span>
-                    </a>
+                    </button>
                     <button data-action="logout" class="text-red-500 hover:text-red-700 p-1.5 rounded-full hover:bg-red-50 transition-colors" title="Logout"><i data-lucide="log-out" class="w-4 h-4"></i></button>
                 </div>
                 <button id="nav-login-btn" data-action="open-modal" data-modal="authModal" class="text-sm font-bold text-brand-blue hover:text-brand-blueHover transition-colors flex items-center gap-1.5">
@@ -122,9 +122,9 @@
                 <button type="button" data-action="toggle-theme" class="theme-toggle p-2 text-slate-600" aria-label="Switch color theme">
                     <i data-lucide="sun" class="theme-icon w-5 h-5"></i>
                 </button>
-                <a id="mobile-profile-bubble" href="#profile" aria-label="Open profile" class="hidden-safely w-9 h-9 rounded-full bg-brand-blue text-white items-center justify-center shadow-md shadow-blue-500/20 border-2 border-white ring-1 ring-brand-blue/10">
+                <button type="button" id="mobile-profile-bubble" data-action="open-profile" aria-label="Open profile" class="hidden-safely w-9 h-9 rounded-full bg-brand-blue text-white items-center justify-center shadow-md shadow-blue-500/20 border-2 border-white ring-1 ring-brand-blue/10">
                     <i data-lucide="user" class="w-4 h-4"></i>
-                </a>
+                </button>
                 <a href="#store" id="mobile-cart-badge" aria-label="Open store cart" class="hidden-safely bg-brand-blue text-white w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold relative">
                     <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                     <span id="mobile-cart-count" class="absolute -top-1 -right-1 bg-brand-orange text-white w-4 h-4 rounded-full text-[10px] flex items-center justify-center border border-white">0</span>
@@ -151,14 +151,14 @@
                 </button>
 
                 <div id="mobile-user-view" class="hidden-safely flex-col gap-2 mt-2 pt-2 border-t border-slate-100">
-                    <a href="#profile" data-action="toggle-menu" class="p-3.5 flex items-center gap-3 text-slate-600 bg-slate-50 rounded-xl hover:bg-blue-50 border border-slate-100">
+                    <button type="button" data-action="toggle-menu open-profile" class="p-3.5 flex items-center gap-3 text-slate-600 bg-slate-50 rounded-xl hover:bg-blue-50 border border-slate-100 w-full text-left">
                         <span class="w-10 h-10 rounded-full bg-brand-blue text-white flex items-center justify-center font-black shrink-0"><i data-lucide="user" class="w-5 h-5"></i></span>
                         <span class="min-w-0 flex-1">
                             <span id="mobile-profile-name" class="block text-sm font-extrabold text-slate-900 truncate">My Profile</span>
                             <span id="mobile-user-email" class="block text-xs text-slate-500 truncate"></span>
                         </span>
                         <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
-                    </a>
+                    </button>
                     <button data-action="toggle-menu logout" class="w-full py-3.5 bg-red-50 text-red-600 rounded-xl flex items-center justify-center font-bold">Logout</button>
                 </div>
                 <button id="mobile-login-btn" data-action="toggle-menu open-modal" data-modal="authModal" class="w-full mt-2 py-4 bg-brand-dark text-white rounded-xl flex items-center justify-center font-bold shadow-md gap-2">
@@ -896,6 +896,55 @@
 
     <!-- ================= SHARED MODALS ================= -->
     <div id="modals-container">
+        <!-- Account Profile Overlay -->
+        <div id="profileModal" role="dialog" aria-modal="true" aria-hidden="true" class="modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm hidden-safely" data-action="backdrop-close" data-modal="profileModal">
+            <div class="modal-content bg-white rounded-[2rem] w-full max-w-lg relative shadow-2xl overflow-hidden">
+                <div class="relative bg-slate-900 px-6 py-6 overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-br from-brand-blue/30 via-slate-900 to-slate-950"></div>
+                    <div class="relative flex items-center gap-4 pr-12">
+                        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/10 text-white flex items-center justify-center shrink-0">
+                            <i data-lucide="user" class="w-6 h-6"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-300 mb-1">My Account</p>
+                            <h2 id="profile-overlay-name-label" class="text-xl font-extrabold text-white truncate">My Profile</h2>
+                        </div>
+                    </div>
+                    <button type="button" data-action="close-modal" data-modal="profileModal" class="absolute top-5 right-5 p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors" aria-label="Close profile">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <form id="profile-overlay-form" class="p-5 sm:p-6 space-y-4 max-h-[70dvh] overflow-y-auto no-scrollbar">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label class="block sm:col-span-2">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Full Name</span>
+                            <input id="profile-overlay-name" type="text" required minlength="2" maxlength="100" autocomplete="name" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
+                        </label>
+                        <label class="block sm:col-span-2">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Email Address</span>
+                            <input id="profile-overlay-email" type="email" readonly autocomplete="email" class="w-full border border-slate-200 bg-slate-100 p-3.5 rounded-xl text-sm text-slate-500 outline-none cursor-not-allowed">
+                        </label>
+                        <label class="block sm:col-span-2">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Phone Number</span>
+                            <input id="profile-overlay-phone" type="tel" maxlength="20" autocomplete="tel" placeholder="0708 467 2771" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
+                        </label>
+                        <label class="block sm:col-span-2">
+                            <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Delivery Address</span>
+                            <textarea id="profile-overlay-address" rows="2" maxlength="500" autocomplete="street-address" placeholder="Delivery address" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue resize-none"></textarea>
+                        </label>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                        <button id="profile-overlay-save" type="submit" class="flex-1 px-5 py-3.5 bg-brand-blue text-white font-bold rounded-xl shadow-lg shadow-blue-500/20 hover:bg-brand-blueHover transition-colors flex items-center justify-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4"></i> Save Changes
+                        </button>
+                        <button id="profile-overlay-password-reset" type="button" class="flex-1 px-5 py-3.5 bg-slate-100 text-slate-700 font-bold rounded-xl border border-slate-200 hover:bg-slate-200 transition-colors">
+                            Reset Password
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- Auth Modal -->
         <div id="authModal" role="dialog" aria-modal="true" aria-hidden="true" class="modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm hidden-safely" data-action="backdrop-close" data-modal="authModal">
             <div class="modal-content bg-white p-8 rounded-[2rem] w-full max-w-sm relative shadow-2xl">
