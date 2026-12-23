@@ -63,7 +63,11 @@ const handlers = {
   'view-product': (el) => { location.hash = `#store/${el.dataset.id}`; },
   'shop-home-product': (el) => {
     toggleCart('store', el.dataset.id);
-    location.hash = `#store/${el.dataset.id}`;
+    commit((st) => {
+      st.filters.store.cat = 'All';
+      st.filters.store.q = '';
+    });
+    location.hash = '#store';
   },
   'view-course': (el) => { location.hash = `#courses/${el.dataset.id}`; },
   'view-update': (el) => { location.hash = `#info/${el.dataset.id}`; },
