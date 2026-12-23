@@ -40,5 +40,9 @@
     "@firebase/util@1.15.4": true,
     "protobufjs@7.6.6": true,
     "re2@1.27.2": true
+  },
+  "overrides": {
+    "glob": "^15.0.10",
+    "minimatch": "^11.0.22"
   }
 }
