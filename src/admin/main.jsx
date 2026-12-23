@@ -12,6 +12,7 @@ import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimest
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID } from '../lib/config.js';
 import { isAdminUser } from '../lib/adminAuth.js';
+import { csvCell } from '../lib/utils.js';
 import '../styles/admin.css';
 
 const appId = APP_ID;
@@ -393,12 +394,12 @@ const appId = APP_ID;
                 
                 const csvData = data.connect.map(lead => ({
                     Date: lead.createdAt?.seconds ? new Date(lead.createdAt.seconds * 1000).toLocaleDateString() : 'Recent',
-                    Name: lead.name || '',
-                    Email: lead.email || '',
-                    Phone: lead.phone || '',
-                    Status: lead.status || '',
-                    Skill: lead.skill || '',
-                    Opportunity: lead.opportunity || 'General'
+                    Name: csvCell(lead.name),
+                    Email: csvCell(lead.email),
+                    Phone: csvCell(lead.phone),
+                    Status: csvCell(lead.status),
+                    Skill: csvCell(lead.skill),
+                    Opportunity: csvCell(lead.opportunity || 'General')
                 }));
 
                 const csv = Papa.unparse(csvData);

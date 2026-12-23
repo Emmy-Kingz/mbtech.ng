@@ -19,6 +19,13 @@ service cloud.firestore {
       );
     }
 
+    function isSuperAdmin() {
+      return isRealUser() && (
+        request.auth.token.get('superadmin', false) == true ||
+        exists(/databases/$(database)/documents/superadmins/$(request.auth.uid))
+      );
+    }
+
     function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
     function onlyKeys(allowed) { return request.resource.data.keys().hasOnly(allowed); }
     function hasKeys(required) { return request.resource.data.keys().hasAll(required); }
@@ -26,6 +33,11 @@ service cloud.firestore {
     // ---------- admin roster (managed manually in the Firebase console) ----------
     match /admins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;   // lets the admin UI confirm its own role
+      allow list, write: if false;
+    }
+
+    match /superadmins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
       allow list, write: if false;
     }
 
@@ -59,7 +71,8 @@ service cloud.firestore {
           && request.resource.data.status in ['Awaiting Payment','Pending WhatsApp']
           && request.resource.data.createdAt == request.time;
         allow get, list: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
-        allow update, delete: if isAdmin();
+        allow update: if isAdmin();
+        allow delete: if isSuperAdmin();
       }
 
       // ---------- leads (talent pool, quick requests): create-only for the public ----------
