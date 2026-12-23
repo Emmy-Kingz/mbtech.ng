@@ -57,10 +57,15 @@ jobs:
         # your codebase is analyzed, see https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/codeql-code-scanning-for-compiled-languages
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
       with:
         ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref }}
         fetch-depth: 1
+      env:
+        GIT_CONFIG_COUNT: 1
+        GIT_CONFIG_KEY_0: protocol.version
+        GIT_CONFIG_VALUE_0: 1
+        GIT_DEFAULT_HASH: sha256
 
     # Add any setup steps before running the `github/codeql-action/init` action.
     # This includes steps like installing compilers or runtimes (`actions/setup-node`
