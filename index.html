@@ -244,31 +244,73 @@
                         </div>
                         <a href="#courses" class="text-brand-blue font-bold hover:underline flex items-center gap-1">View All Courses <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
                     </div>
-                    <div class="grid md:grid-cols-4 gap-6">
-                        <div class="bg-white p-8 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-blue-500">
-                            <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform"><i data-lucide="book-open" class="w-7 h-7"></i></div>
-                            <h3 class="text-lg font-black mb-3">Tech Academy</h3>
-                            <p class="text-slate-500 text-xs mb-6">Hands-on training in Web Development, Data Science, and Product Design.</p>
-                            <a href="#courses" class="text-[10px] font-black uppercase tracking-widest text-blue-600 hover:text-blue-800">Enroll Now →</a>
-                        </div>
-                        <div class="bg-white p-8 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-orange-500">
-                            <div class="w-14 h-14 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform"><i data-lucide="monitor" class="w-7 h-7"></i></div>
-                            <h3 class="text-lg font-black mb-3">Digital Solutions</h3>
-                            <p class="text-slate-500 text-xs mb-6">Website development, branding, marketing, and content creation services.</p>
-                            <a href="#home-contact" class="text-[10px] font-black uppercase tracking-widest text-orange-600 hover:text-orange-800">Get a Quote →</a>
-                        </div>
-                        <div class="bg-white p-8 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-purple-500">
-                            <div class="w-14 h-14 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform"><i data-lucide="graduation-cap" class="w-7 h-7"></i></div>
-                            <h3 class="text-lg font-black mb-3">Academic Tutors</h3>
-                            <p class="text-slate-500 text-xs mb-6">Virtual/physical classes for WAEC, JAMB, JSS/SSS students.</p>
-                            <button data-action="open-modal" data-modal="requestModal" class="text-[10px] font-black uppercase tracking-widest text-purple-600 hover:text-purple-800">Find Tutor →</button>
-                        </div>
-                        <div class="bg-white p-8 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-emerald-500">
-                            <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform"><i data-lucide="zap" class="w-7 h-7"></i></div>
-                            <h3 class="text-lg font-black mb-3">Tech Store</h3>
-                            <p class="text-slate-500 text-xs mb-6">Solar inverters, gadgets, power banks, and accessories.</p>
-                            <a href="#store" class="text-[10px] font-black uppercase tracking-widest text-emerald-600 hover:text-emerald-800">Visit Store →</a>
-                        </div>
+                    <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-6 items-start">
+                        <article class="bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-orange-500">
+                            <div class="w-14 h-14 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform"><i data-lucide="monitor" class="w-7 h-7"></i></div>
+                            <h3 class="text-lg font-black mb-2">Digital Solutions</h3>
+                            <p class="text-slate-500 text-xs mb-5 leading-relaxed">Website development, branding, marketing, and content creation services.</p>
+                            <details class="service-menu group/menu">
+                                <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl border border-orange-100 bg-orange-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-orange-700">
+                                    <span>Choose a solution</span><i data-lucide="chevron-down" class="service-chevron w-4 h-4 transition-transform"></i>
+                                </summary>
+                                <div class="mt-2 rounded-xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+                                    <button type="button" data-action="confirm-whatsapp" data-service="Website Development" data-message="Hello MBTECH, I need a quote for Website Development." class="w-full text-left px-4 py-3 text-xs font-bold text-slate-700 hover:bg-orange-50">Website Development</button>
+                                    <button type="button" data-action="confirm-whatsapp" data-service="Branding" data-message="Hello MBTECH, I need a quote for Branding." class="w-full text-left px-4 py-3 text-xs font-bold text-slate-700 hover:bg-orange-50">Branding</button>
+                                    <button type="button" data-action="confirm-whatsapp" data-service="Marketing" data-message="Hello MBTECH, I need a quote for Marketing." class="w-full text-left px-4 py-3 text-xs font-bold text-slate-700 hover:bg-orange-50">Marketing</button>
+                                    <button type="button" data-action="confirm-whatsapp" data-service="Content Creation" data-message="Hello MBTECH, I need a quote for Content Creation." class="w-full text-left px-4 py-3 text-xs font-bold text-slate-700 hover:bg-orange-50">Content Creation</button>
+                                </div>
+                            </details>
+                        </article>
+
+                        <article class="bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-blue-500">
+                            <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform"><i data-lucide="graduation-cap" class="w-7 h-7"></i></div>
+                            <h3 class="text-lg font-black mb-2">Professional Training</h3>
+                            <p class="text-slate-500 text-xs mb-5 leading-relaxed">Digital, Engineering &amp; Tech training. Learn through hands-on projects and practical guidance.</p>
+                            <details class="service-menu group/menu">
+                                <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-blue-700">
+                                    <span>Explore training</span><i data-lucide="chevron-down" class="service-chevron w-4 h-4 transition-transform"></i>
+                                </summary>
+                                <div class="mt-2 rounded-xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+                                    <a href="#courses" class="block px-4 py-3 text-xs font-bold text-slate-700 hover:bg-blue-50">Web Development</a>
+                                    <a href="#courses" class="block px-4 py-3 text-xs font-bold text-slate-700 hover:bg-blue-50">Data Science</a>
+                                    <a href="#courses" class="block px-4 py-3 text-xs font-bold text-slate-700 hover:bg-blue-50">Product Design</a>
+                                    <a href="#courses" class="block px-4 py-3 text-xs font-bold text-slate-700 hover:bg-blue-50">Engineering &amp; Tech</a>
+                                </div>
+                            </details>
+                        </article>
+
+                        <article class="bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-purple-500">
+                            <div class="w-14 h-14 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform"><i data-lucide="zap" class="w-7 h-7"></i></div>
+                            <h3 class="text-lg font-black mb-2">Solar &amp; Electrical Services</h3>
+                            <details class="service-menu group/menu">
+                                <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl border border-purple-100 bg-purple-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-purple-700">
+                                    <span>View services</span><i data-lucide="chevron-down" class="service-chevron w-4 h-4 transition-transform"></i>
+                                </summary>
+                                <div class="mt-2 rounded-xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+                                    <button type="button" data-action="confirm-whatsapp" data-service="Solar Installation & Maintenance" data-message="Hello MBTECH, I need a quote for Solar Installation and Maintenance." class="w-full text-left px-4 py-3 text-xs font-bold text-slate-700 hover:bg-purple-50">Solar Installation &amp; Maintenance</button>
+                                    <button type="button" data-action="confirm-whatsapp" data-service="Electrical Installation & Maintenance" data-message="Hello MBTECH, I need a quote for Electrical Installation and Maintenance." class="w-full text-left px-4 py-3 text-xs font-bold text-slate-700 hover:bg-purple-50">Electrical Installation &amp; Maintenance</button>
+                                    <button type="button" data-action="confirm-whatsapp" data-service="Solar Swap and Upgrades" data-message="Hello MBTECH, I need help with a Solar Swap or Upgrade." class="w-full text-left px-4 py-3 text-xs font-bold text-slate-700 hover:bg-purple-50">Solar Swap &amp; Upgrades</button>
+                                    <button type="button" data-action="confirm-whatsapp" data-service="Solar Panel Cleaning & Battery Maintenance" data-message="Hello MBTECH, I need a quote for Solar Panel Cleaning and Battery Maintenance." class="w-full text-left px-4 py-3 text-xs font-bold text-slate-700 hover:bg-purple-50">Solar Panel Cleaning &amp; Battery Maintenance</button>
+                                </div>
+                            </details>
+                        </article>
+
+                        <article class="bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-emerald-500">
+                            <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform"><i data-lucide="shopping-bag" class="w-7 h-7"></i></div>
+                            <h3 class="text-lg font-black mb-2">Tech Store</h3>
+                            <p class="text-slate-500 text-xs mb-5 leading-relaxed">Solar inverters, gadgets, power banks, and accessories.</p>
+                            <details class="service-menu group/menu">
+                                <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-emerald-700">
+                                    <span>Shop categories</span><i data-lucide="chevron-down" class="service-chevron w-4 h-4 transition-transform"></i>
+                                </summary>
+                                <div class="mt-2 rounded-xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+                                    <a href="#store" class="block px-4 py-3 text-xs font-bold text-slate-700 hover:bg-emerald-50">Solar Inverters</a>
+                                    <a href="#store" class="block px-4 py-3 text-xs font-bold text-slate-700 hover:bg-emerald-50">Gadgets</a>
+                                    <a href="#store" class="block px-4 py-3 text-xs font-bold text-slate-700 hover:bg-emerald-50">Power Banks</a>
+                                    <a href="#store" class="block px-4 py-3 text-xs font-bold text-slate-700 hover:bg-emerald-50">Accessories</a>
+                                </div>
+                            </details>
+                        </article>
                     </div>
                 </div>
             </div>

@@ -5,10 +5,11 @@ import { openCheckout, processCheckout } from './checkout.js';
 import { logout, setAuthMode, applyGig, clearSelectedGig } from './forms.js';
 import { closeDetail } from './router.js';
 import { LEGAL } from '../lib/legal.js';
-import { SITE_URL } from '../lib/config.js';
-import { esc } from '../lib/utils.js';
+import { SITE_URL, WHATSAPP_NUM } from '../lib/config.js';
+import { esc, waLink } from '../lib/utils.js';
 import { toggleTheme } from './pwa.js';
 import { openProfileOverlay } from './profile.js';
+import { track } from '../lib/consent.js';
 
 const $ = (id) => document.getElementById(id);
 const DETAIL_MODALS = new Set(['storeModal', 'courseModal', 'readModal']);
@@ -56,6 +57,12 @@ const handlers = {
   logout: () => logout(),
   'toggle-auth-mode': () => setAuthMode(!getState().authLoginMode),
   'toggle-bot': () => window.mbtechBot.toggle(),
+  'confirm-whatsapp': (el) => {
+    const service = el.dataset.service || 'this service';
+    if (!window.confirm(`Open WhatsApp to request a quote for ${service}?`)) return;
+    track('generate_lead', { lead_type: 'service_quote', service });
+    window.open(waLink(WHATSAPP_NUM, el.dataset.message || `Hello MBTECH, I need information about ${service}.`), '_blank', 'noopener');
+  },
   'open-profile': () => {
     toggleMobileMenu(false);
     openProfileOverlay();
