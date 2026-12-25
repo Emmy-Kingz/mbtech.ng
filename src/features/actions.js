@@ -63,6 +63,9 @@ const handlers = {
     track('generate_lead', { lead_type: 'service_quote', service });
     window.open(waLink(WHATSAPP_NUM, el.dataset.message || `Hello MBTECH, I need information about ${service}.`), '_blank', 'noopener');
   },
+  'chat-whatsapp': (el) => {
+    track('generate_lead', { lead_type: 'chatbot_whatsapp', intent: el.dataset.intent || 'general' });
+  },
   'open-profile': () => {
     toggleMobileMenu(false);
     openProfileOverlay();
@@ -93,6 +96,7 @@ const handlers = {
 export function initActions() {
   // One delegated listener replaces ~60 inline onclick handlers (and lets us drop 'unsafe-inline' scripts later).
   document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-bot-install]') && !window.mbtechBot) return;
     if (e.target.closest('[data-bot-install]')) {
       window.mbtechBot.installFromChat();
       return;
@@ -125,16 +129,18 @@ export function initActions() {
   // Chat
   $('chat-form').addEventListener('submit', (e) => {
     e.preventDefault();
+    if (!window.mbtechBot) return;
     const v = $('chat-input').value.trim();
     if (!v) return;
     window.mbtechBot.trigger(v);
     $('chat-input').value = '';
   });
   $('chat-quick').addEventListener('click', (e) => {
+    if (!window.mbtechBot) return;
     const q = e.target.closest('[data-bot-quick]')?.dataset.botQuick;
     if (q) window.mbtechBot.trigger(q);
   });
-  document.querySelector('[data-bot-clear]')?.addEventListener('click', () => window.mbtechBot.clearHistory());
+  document.querySelector('[data-bot-clear]')?.addEventListener('click', () => window.mbtechBot?.clearHistory());
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-bot-sales-google]')) {
       setAuthMode(true);
@@ -142,7 +148,7 @@ export function initActions() {
       return;
     }
     if (e.target.closest('[data-bot-sales-submit]')) {
-      window.mbtechBot.submitSales();
+      window.mbtechBot?.submitSales();
     }
   });
 }

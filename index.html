@@ -32,11 +32,15 @@
     <meta property="og:url" content="https://mbtech.com.ng/">
     <meta property="og:title" content="MBTECH NG | Building Africa's Digital Future">
     <meta property="og:description" content="Learn tech skills, buy premium gadgets, get solar installed and land opportunities, all in one place.">
-    <meta property="og:image" content="https://mbtech.com.ng/logo.png">
+    <meta property="og:image" content="https://mbtech.com.ng/social-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="MBTECH NG - Technology academy, digital solutions, solar services and tech store">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="MBTECH NG | Building Africa's Digital Future">
     <meta name="twitter:description" content="Learn tech skills, buy premium gadgets, get solar installed and land opportunities.">
-    <meta name="twitter:image" content="https://mbtech.com.ng/logo.png">
+    <meta name="twitter:image" content="https://mbtech.com.ng/social-preview.png">
+    <meta name="twitter:image:alt" content="MBTECH NG - Technology academy, digital solutions, solar services and tech store">
 
     <script type="application/ld+json">
     {
@@ -47,17 +51,37 @@
           "contactPoint": { "@type": "ContactPoint", "telephone": "+2347084672771", "contactType": "customer service", "areaServed": "NG", "availableLanguage": "English" },
           "address": { "@type": "PostalAddress", "addressLocality": "Ikorodu", "addressRegion": "Lagos", "addressCountry": "NG" },
           "sameAs": ["https://facebook.com/mbtech.ng","https://x.com/mbtech_ng","https://instagram.com/mbtech_ng","https://linkedin.com/company/mbtech-ng","https://www.tiktok.com/@mbtech_ng"] },
-        { "@type": "WebSite", "@id": "https://mbtech.com.ng/#site", "url": "https://mbtech.com.ng/", "name": "MBTECH NG", "publisher": { "@id": "https://mbtech.com.ng/#org" } }
+        { "@type": "WebSite", "@id": "https://mbtech.com.ng/#site", "url": "https://mbtech.com.ng/", "name": "MBTECH NG", "publisher": { "@id": "https://mbtech.com.ng/#org" },
+          "potentialAction": { "@type": "SearchAction", "target": "https://mbtech.com.ng/#store?search={search_term_string}", "query-input": "required name=search_term_string" } },
+        { "@type": "ProfessionalService", "@id": "https://mbtech.com.ng/#services", "name": "MBTECH NG Services", "provider": { "@id": "https://mbtech.com.ng/#org" },
+          "areaServed": { "@type": "Country", "name": "Nigeria" },
+          "hasOfferCatalog": { "@type": "OfferCatalog", "name": "MBTECH Services",
+            "itemListElement": [
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Digital Solutions", "description": "Website development, branding, marketing and content creation" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Professional Training", "description": "Digital, engineering and technology training" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Solar and Electrical Services", "description": "Solar installation, maintenance, swaps, upgrades and panel cleaning" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Tech Store", "description": "Solar inverters, gadgets, power banks and accessories" } }
+            ] } }
       ]
     }
     </script>
 
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="apple-touch-icon" href="/logo.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>
+      (function () {
+        var ua = navigator.userAgent || '';
+        var lite = new URLSearchParams(location.search).get('lite') === '1'
+          || /(FBAN|FBAV|FBIOS|Instagram|Messenger|Musical_ly|TikTok|Bytedance|Line\/|LinkedInApp|Snapchat|Pinterest)/i.test(ua)
+          || !!(navigator.connection && (navigator.connection.saveData || /^(slow-2g|2g)$/.test(navigator.connection.effectiveType || '')));
+        if (lite) {
+          document.documentElement.classList.add('lite-mode');
+          document.documentElement.dataset.browserMode = 'lite';
+        } else {
+          document.write('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap">');
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://js.paystack.co" crossorigin>
     <script type="module" src="/src/main.js"></script>
 </head>
@@ -244,12 +268,12 @@
                         </div>
                         <a href="#courses" class="text-brand-blue font-bold hover:underline flex items-center gap-1">View All Courses <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
                     </div>
-                    <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-6 items-start">
-                        <article class="bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-orange-500">
+                    <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
+                        <article class="service-card bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-orange-500 flex flex-col">
                             <div class="w-14 h-14 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform"><i data-lucide="monitor" class="w-7 h-7"></i></div>
-                            <h3 class="text-lg font-black mb-2">Digital Solutions</h3>
-                            <p class="text-slate-500 text-xs mb-5 leading-relaxed">Website development, branding, marketing, and content creation services.</p>
-                            <details class="service-menu group/menu">
+                            <h3 class="text-lg font-black mb-2 min-h-[56px] flex items-start">Digital Solutions</h3>
+                            <p class="text-slate-500 text-xs mb-5 leading-relaxed min-h-[54px]">Website development, branding, marketing, and content creation services.</p>
+                            <details class="service-menu group/menu mt-auto">
                                 <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl border border-orange-100 bg-orange-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-orange-700">
                                     <span>Choose a solution</span><i data-lucide="chevron-down" class="service-chevron w-4 h-4 transition-transform"></i>
                                 </summary>
@@ -262,11 +286,11 @@
                             </details>
                         </article>
 
-                        <article class="bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-blue-500">
+                        <article class="service-card bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-blue-500 flex flex-col">
                             <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform"><i data-lucide="graduation-cap" class="w-7 h-7"></i></div>
-                            <h3 class="text-lg font-black mb-2">Professional Training</h3>
-                            <p class="text-slate-500 text-xs mb-5 leading-relaxed">Digital, Engineering &amp; Tech training. Learn through hands-on projects and practical guidance.</p>
-                            <details class="service-menu group/menu">
+                            <h3 class="text-lg font-black mb-2 min-h-[56px] flex items-start">Professional Training</h3>
+                            <p class="text-slate-500 text-xs mb-5 leading-relaxed min-h-[54px]">Digital, Engineering &amp; Tech training. Learn through hands-on projects and practical guidance.</p>
+                            <details class="service-menu group/menu mt-auto">
                                 <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-blue-700">
                                     <span>Explore training</span><i data-lucide="chevron-down" class="service-chevron w-4 h-4 transition-transform"></i>
                                 </summary>
@@ -279,10 +303,11 @@
                             </details>
                         </article>
 
-                        <article class="bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-purple-500">
+                        <article class="service-card bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-purple-500 flex flex-col">
                             <div class="w-14 h-14 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform"><i data-lucide="zap" class="w-7 h-7"></i></div>
-                            <h3 class="text-lg font-black mb-2">Solar &amp; Electrical Services</h3>
-                            <details class="service-menu group/menu">
+                            <h3 class="text-lg font-black mb-2 min-h-[56px] flex items-start">Solar &amp; Electrical Services</h3>
+                            <p class="text-slate-500 text-xs mb-5 leading-relaxed min-h-[54px]">Reliable installation, maintenance, upgrade and cleaning solutions for homes and businesses.</p>
+                            <details class="service-menu group/menu mt-auto">
                                 <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl border border-purple-100 bg-purple-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-purple-700">
                                     <span>View services</span><i data-lucide="chevron-down" class="service-chevron w-4 h-4 transition-transform"></i>
                                 </summary>
@@ -295,11 +320,11 @@
                             </details>
                         </article>
 
-                        <article class="bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-emerald-500">
+                        <article class="service-card bg-white p-6 md:p-7 rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-b-4 border-emerald-500 flex flex-col">
                             <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform"><i data-lucide="shopping-bag" class="w-7 h-7"></i></div>
-                            <h3 class="text-lg font-black mb-2">Tech Store</h3>
-                            <p class="text-slate-500 text-xs mb-5 leading-relaxed">Solar inverters, gadgets, power banks, and accessories.</p>
-                            <details class="service-menu group/menu">
+                            <h3 class="text-lg font-black mb-2 min-h-[56px] flex items-start">Tech Store</h3>
+                            <p class="text-slate-500 text-xs mb-5 leading-relaxed min-h-[54px]">Solar inverters, gadgets, power banks, and accessories selected for everyday performance.</p>
+                            <details class="service-menu group/menu mt-auto">
                                 <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-emerald-700">
                                     <span>Shop categories</span><i data-lucide="chevron-down" class="service-chevron w-4 h-4 transition-transform"></i>
                                 </summary>

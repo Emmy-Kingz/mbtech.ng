@@ -177,6 +177,7 @@ export function initForms() {
     if (!isEmail(f.get('email'))) return toast('Enter a valid email address.', 'error');
     storage.set('mbtech.lastContact', Date.now());
     const msg = `*New Website Inquiry*\nName: ${f.get('name')}\nEmail: ${f.get('email')}\nSubject: ${f.get('subject')}\nMessage: ${f.get('message')}`;
+    track('generate_lead', { lead_type: 'contact_form', lead_subject: String(f.get('subject') || '') });
     window.open(waLink(WHATSAPP_NUM, msg), '_blank', 'noopener');
     e.target.reset();
   });

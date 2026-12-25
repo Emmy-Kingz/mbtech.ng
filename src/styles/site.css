@@ -193,6 +193,36 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
 .legal-doc li { margin-top: .4rem; padding-left: .15rem; }
 .legal-doc li::marker { color: #f97316; }
 
+/* Lite mode: for slow or embedded browsers, prioritize content and conversions */
+.lite-mode *,
+.lite-mode *::before,
+.lite-mode *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+.lite-mode body { font-family: Arial, Helvetica, sans-serif; }
+.lite-mode .fab-pulse,
+.lite-mode .bot-fab,
+.lite-mode #chat-window,
+.lite-mode #chat-backdrop,
+.lite-mode .fade-in-up { display: none !important; }
+.lite-mode img { image-rendering: auto; }
+.lite-mode .bg-gradient-brand,
+.lite-mode .text-gradient,
+.lite-mode .animated-gradient-text {
+  background: #0056b3 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.lite-mode .counter { opacity: 1 !important; }
+.lite-mode [style*="backdrop-filter"] { backdrop-filter: none !important; }
+.service-card { min-height: 330px; }
+.service-card h3 { align-items: center; }
+
 /* Mobile catalog density and touch targets */
 @media (max-width: 639px) {
   #store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

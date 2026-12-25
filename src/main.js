@@ -14,8 +14,10 @@ import { Assistant } from './features/assistant.js';
 import { initPwaExperience } from './features/pwa.js';
 import { initProfile, loadProfile } from './features/profile.js';
 import { isAdminUser } from './lib/adminAuth.js';
+import { initLiteMode } from './lib/lite.js';
 
 const $ = (id) => document.getElementById(id);
+const liteMode = initLiteMode();
 
 // ---- Broken images fall back to the logo (replaces per-image inline onerror) ----
 document.addEventListener('error', (e) => {
@@ -64,7 +66,8 @@ document.addEventListener('mbtech-open-auth', () => openModal('authModal'));
 const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
 function initData() {
   load('products'); load('updates');
-  idle(() => ['courses', 'events', 'gigs'].forEach(load));
+  if (!liteMode) idle(() => ['courses', 'events', 'gigs'].forEach(load));
+  else ['courses', 'gigs'].forEach(load);
 }
 initData();
 
@@ -97,11 +100,11 @@ function initCounters() {
 }
 
 // ---- Boot ----
-window.mbtechBot = new Assistant();
+if (!liteMode) window.mbtechBot = new Assistant();
 initActions();
 initForms();
 initProfile();
-initPwaExperience();
+if (!liteMode) initPwaExperience();
 setAuthMode(true);
 initConsent();
 window.addEventListener('hashchange', handleRoute);
@@ -118,6 +121,7 @@ document.addEventListener('keydown', (e) => {
 $('current-year').textContent = new Date().getFullYear();
 refreshIcons();
 handleRoute();
-initCounters();
-
-registerSW({ immediate: true });
+if (!liteMode) {
+  initCounters();
+  registerSW({ immediate: true });
+}

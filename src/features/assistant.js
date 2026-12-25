@@ -220,7 +220,7 @@ export class Assistant {
     }
     if (/whatsapp|speak (with|to) someone/.test(t)) {
       const msg = `Hello MBTECH, I need help${this.lastIntent ? ` with ${this.lastIntent}` : ''}.`;
-      return this.add('A team member can help you directly:', `<a href="${esc(waLink(WHATSAPP_NUM, msg))}" target="_blank" rel="noopener" class="mt-2 block text-center w-full bg-[#25D366] text-white p-3 rounded-lg text-xs font-bold">Open WhatsApp</a>`);
+      return this.add('A team member can help you directly:', `<a href="${esc(waLink(WHATSAPP_NUM, msg))}" data-action="chat-whatsapp" data-intent="${esc(this.lastIntent || 'general')}" target="_blank" rel="noopener" class="mt-2 block text-center w-full bg-[#25D366] text-white p-3 rounded-lg text-xs font-bold">Open WhatsApp</a>`);
     }
     if (/promo|featured|deal|offer|discount/.test(t)) { this.add('Here are our featured items:'); return this.rec('store', true); }
     for (const entry of FAQ_KNOWLEDGE) {
@@ -338,6 +338,7 @@ export class Assistant {
       document.querySelector('[data-bot-sales-submit]')?.closest('[class*="border-slate-200"]')?.remove();
       this.pendingSalesEnquiry = '';
       this.lastIntent = 'sales';
+      track('generate_lead', { lead_type: 'chatbot_sales', intent: 'sales' });
       this.add('Your enquiry is with our Sales team.', `
         <div class="mt-2 rounded-lg bg-emerald-50 border border-emerald-100 p-3">
           <p class="text-xs text-emerald-800 font-bold">Please wait for a response as soon as possible.</p>

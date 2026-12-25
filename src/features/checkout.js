@@ -75,7 +75,19 @@ export function openCheckout(type) {
   loadPaystack()
     .then(() => setPaystackAvailability(true))
     .catch(() => setPaystackAvailability(false));
-  track('begin_checkout', { value: cartTotal(type), currency: 'NGN' });
+  track('begin_checkout', {
+    value: cartTotal(type),
+    currency: 'NGN',
+    checkout_type: type,
+    item_count: items.reduce((sum, item) => sum + (item.qty || 1), 0),
+    items: items.map((item) => ({
+      item_id: item.id,
+      item_name: item.name || item.title,
+      item_category: item.category || (type === 'store' ? 'Store' : 'Academy'),
+      price: Number(item.price || 0),
+      quantity: item.qty || 1,
+    })),
+  });
   openModal('checkoutModal');
 }
 
@@ -140,7 +152,19 @@ export async function processCheckout(method, btn) {
               return;
             }
             finish();
-            track('purchase', { transaction_id: res.reference || ref, value: total, currency: 'NGN' });
+            track('purchase', {
+              transaction_id: res.reference || ref,
+              value: total,
+              currency: 'NGN',
+              payment_type: 'paystack',
+              items: items.map((item) => ({
+                item_id: item.id,
+                item_name: item.name,
+                item_category: item.category || '',
+                price: Number(item.price || 0),
+                quantity: item.qty || 1,
+              })),
+            });
             toast('Paystack payment submitted. Keep your reference for confirmation.');
             window.location.href = waLink(WHATSAPP_NUM, waMsg(`Paystack payment submitted (txn ${res.reference || ref}). Please confirm my ${isStore ? 'order' : 'enrollment'} manually.`));
           },
@@ -159,7 +183,14 @@ export async function processCheckout(method, btn) {
     // WhatsApp should open immediately; Firestore persistence must never block checkout.
     void saveOrder(order, ref).catch((err) => console.warn('Order save failed (continuing via WhatsApp):', err.code || err.message));
     finish();
-    track('generate_lead', { transaction_id: ref, value: total, currency: 'NGN' });
+    track('generate_lead', {
+      transaction_id: ref,
+      value: total,
+      currency: 'NGN',
+      lead_type: isStore ? 'store_order_whatsapp' : 'course_enrollment_whatsapp',
+      payment_type: 'whatsapp',
+      item_count: items.length,
+    });
     toast(`Order ${ref} created. Opening WhatsApp…`);
     window.location.href = waLink(WHATSAPP_NUM, waMsg(`New ${isStore ? 'Order' : 'Enrollment'}!`));
   });

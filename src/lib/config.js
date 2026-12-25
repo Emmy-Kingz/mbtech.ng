@@ -17,6 +17,8 @@ export const WHATSAPP_NUM = env.VITE_WHATSAPP_NUMBER || '2347084672771';
 export const GA_ID = env.VITE_GA_ID || 'G-213C6T6EJ0';
 export const FB_PIXEL_ID = env.VITE_FB_PIXEL_ID || '1973713946881967';
 export const SITE_URL = env.VITE_SITE_URL || 'https://mbtech.com.ng';
+export const GOOGLE_SITE_VERIFICATION = env.VITE_GOOGLE_SITE_VERIFICATION || '';
+export const BING_SITE_VERIFICATION = env.VITE_BING_SITE_VERIFICATION || '';
 
 export const COLLECTIONS = {
   products: 'mbtech_products',

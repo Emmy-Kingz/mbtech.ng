@@ -19,6 +19,10 @@ MBTECH NG is a responsive Vite/React web platform for Mesobest Technology NG. It
 - WhatsApp-assisted checkout and Paystack card payments.
 - Expanded services menu covering digital solutions, professional training, solar/electrical services and the tech store.
 - Confirmed WhatsApp quote actions for digital and solar/electrical service requests.
+- Consent-based Google Analytics 4 and Meta Pixel reporting for navigation, catalog, cart, checkout, lead and purchase activity.
+- Dynamic route titles and descriptions plus Organization, WebSite and ProfessionalService structured data.
+- Automatic lite mode for embedded and slow browsers, with `?lite=1` for testing.
+- Optimized 1200×630 social/ad preview image for Meta and other ad platforms.
 - Talent and gig network with talent registration and gig applications.
 - Quick project/request form and direct WhatsApp handoff.
 - Public updates/news, events, legal pages, consent controls, and MBTECH assistant recommendations.

@@ -1,4 +1,5 @@
 import { toast, refreshIcons } from '../lib/ui.js';
+import { track } from '../lib/consent.js';
 
 let installPrompt;
 
@@ -28,6 +29,7 @@ export function applyTheme(theme) {
 }
 
 export function toggleTheme() {
+  track('theme_change', { theme: getTheme() === 'dark' ? 'light' : 'dark' });
   applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
 }
 
@@ -67,6 +69,7 @@ export function initPwaExperience() {
   window.addEventListener('appinstalled', () => {
     installPrompt = null;
     updateInstallButtons();
+    track('app_install', { method: 'pwa' });
     toast('MBTECH was added to your home screen.');
   });
   updateInstallButtons();

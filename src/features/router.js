@@ -12,6 +12,14 @@ const TITLES = {
   info: 'News, Events & Insights | MBTECH NG',
   profile: 'My Profile | MBTECH NG',
 };
+const DESCRIPTIONS = {
+  home: "MBTECH NG in Ikorodu, Lagos: professional tech training, digital solutions, solar and electrical services, gadgets and talent opportunities.",
+  courses: "Explore hands-on professional courses in web development, data science, product design and engineering at MBTECH NG.",
+  store: "Shop gadgets, solar inverters, power banks, accessories and technology products from MBTECH NG.",
+  connect: "Discover internships, NYSC opportunities, freelance gigs and technology jobs with MBTECH Talent Connect.",
+  info: "Read MBTECH NG news, events, technology updates and academy announcements.",
+  profile: "Manage your MBTECH NG account, profile and activity.",
+};
 const NEEDS = { courses: ['courses'], store: ['products'], connect: ['gigs'], info: ['updates', 'events'] };
 
 function openDetail(name, id) {
@@ -29,6 +37,14 @@ export function handleRoute() {
 
   document.querySelectorAll('.page-view').forEach((el) => el.classList.toggle('active', el.id === 'view-' + name));
   document.title = TITLES[name] || TITLES.home;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', DESCRIPTIONS[name] || DESCRIPTIONS.home);
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title);
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content', DESCRIPTIONS[name] || DESCRIPTIONS.home);
+  document.querySelector('meta[property="og:url"]')?.setAttribute('content', `${location.origin}/${location.hash || ''}`);
+  document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', document.title);
+  document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', DESCRIPTIONS[name] || DESCRIPTIONS.home);
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) canonical.href = `${location.origin}/`;
   (NEEDS[name] || []).forEach(load);
   if (name === 'profile') loadProfile();
 

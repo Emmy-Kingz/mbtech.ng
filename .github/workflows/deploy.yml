@@ -47,6 +47,8 @@ jobs:
           VITE_GA_ID: ${{ vars.VITE_GA_ID }}
           VITE_FB_PIXEL_ID: ${{ vars.VITE_FB_PIXEL_ID }}
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+          VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.VITE_GOOGLE_SITE_VERIFICATION }}
+          VITE_BING_SITE_VERIFICATION: ${{ vars.VITE_BING_SITE_VERIFICATION }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

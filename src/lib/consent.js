@@ -1,4 +1,4 @@
-import { GA_ID, FB_PIXEL_ID } from './config.js';
+import { GA_ID, FB_PIXEL_ID, GOOGLE_SITE_VERIFICATION, BING_SITE_VERIFICATION } from './config.js';
 import { storage } from './utils.js';
 
 // NDPA (Nigeria Data Protection Act 2023) / GDPR-style consent: trackers only load AFTER opt-in.
@@ -6,18 +6,57 @@ import { storage } from './utils.js';
 const KEY = 'mbtech.consent.v1';
 let loaded = false;
 
+let sessionId;
+function getSessionId() {
+  if (sessionId) return sessionId;
+  try {
+    sessionId = sessionStorage.getItem('mbtech.analytics.session') || '';
+  } catch {
+    sessionId = '';
+  }
+  if (!sessionId) {
+    sessionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    try { sessionStorage.setItem('mbtech.analytics.session', sessionId); } catch {
+      // Session storage can be unavailable in private browsing.
+    }
+  }
+  return sessionId;
+}
+
+function addVerificationMeta(name, content) {
+  if (!content) return;
+  let meta = document.querySelector(`meta[name="${name}"]`);
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = name;
+    document.head.appendChild(meta);
+  }
+  meta.content = content;
+}
+
 function loadTrackers() {
   if (loaded) return;
   loaded = true;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+  window.gtag('consent', 'update', {
+    analytics_storage: 'granted',
+    ad_storage: 'granted',
+    ad_user_data: 'granted',
+    ad_personalization: 'granted',
+  });
   if (GA_ID) {
     const s = document.createElement('script');
     s.async = true;
     s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
     document.head.appendChild(s);
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
-    window.gtag('config', GA_ID, { anonymize_ip: true });
+    window.gtag('config', GA_ID, {
+      anonymize_ip: true,
+      send_page_view: false,
+      allow_google_signals: true,
+      allow_ad_personalization_signals: true,
+    });
   }
   if (FB_PIXEL_ID) {
     !(function (f, b, e, v, n, t, s) {
@@ -36,7 +75,13 @@ function loadTrackers() {
 /** Fire an analytics event only if consent was granted. */
 export function track(event, params = {}) {
   if (storage.get(KEY) !== 'granted') return;
-  window.gtag?.('event', event, params);
+  const context = {
+    page_location: `${location.origin}${location.pathname}${location.search}${location.hash}`,
+    page_title: document.title,
+    session_id: getSessionId(),
+    browser_mode: document.documentElement.dataset.browserMode || 'full',
+  };
+  window.gtag?.('event', event, { ...context, ...params });
   const metaEvents = {
     page_view: 'PageView',
     search: 'Search',
@@ -61,6 +106,8 @@ export function track(event, params = {}) {
 }
 
 export function initConsent() {
+  addVerificationMeta('google-site-verification', GOOGLE_SITE_VERIFICATION);
+  addVerificationMeta('msvalidate.01', BING_SITE_VERIFICATION);
   const choice = storage.get(KEY);
   if (choice === 'granted') return loadTrackers();
   if (choice === 'denied') return;
@@ -71,6 +118,7 @@ export function initConsent() {
     storage.set(KEY, 'granted');
     bar.classList.add('hidden-safely');
     loadTrackers();
+    track('consent_granted', { consent_type: 'analytics' });
   });
   bar.querySelector('[data-consent="decline"]').addEventListener('click', () => {
     storage.set(KEY, 'denied');
