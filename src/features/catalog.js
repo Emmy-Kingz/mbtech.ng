@@ -7,7 +7,6 @@ import { refreshIcons, skeletonCards, openModal } from '../lib/ui.js';
 import { track } from '../lib/consent.js';
 
 const $ = (id) => document.getElementById(id);
-const FALLBACK_IMG = '/logo.png';
 const img = (src, cls, alt = '', category = '') =>
   `<img src="${esc(productImageUrl(src, category))}" alt="${esc(alt)}" loading="lazy" decoding="async" data-fallback class="${cls}" onerror="this.onerror=null;this.src='${esc(categoryFallbackImage(category))}'">`;
 
