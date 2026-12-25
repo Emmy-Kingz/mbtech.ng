@@ -56,6 +56,7 @@ const handlers = {
   logout: () => logout(),
   'toggle-auth-mode': () => setAuthMode(!getState().authLoginMode),
   'toggle-bot': () => window.mbtechBot.toggle(),
+  'open-faq': (el) => window.mbtechBot.openForQuestion(el.dataset.question),
   'open-profile': () => {
     toggleMobileMenu(false);
     openProfileOverlay();
@@ -105,6 +106,7 @@ export function initActions() {
     e.preventDefault();
     el.classList.toggle('active');
     el.setAttribute('aria-expanded', String(el.classList.contains('active')));
+    if (el.dataset.question) window.mbtechBot.openForQuestion(el.dataset.question);
   });
 
   // Checkout buttons

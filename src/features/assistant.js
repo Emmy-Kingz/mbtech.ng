@@ -6,6 +6,7 @@ import { refreshIcons } from '../lib/ui.js';
 import { addDoc, serverTimestamp } from 'firebase/firestore';
 import { col } from '../lib/firebase.js';
 import { canOfferAppInstall, installApp } from './pwa.js';
+import { track } from '../lib/consent.js';
 
 const $ = (id) => document.getElementById(id);
 const NAME = 'MBTECH AI';
@@ -70,10 +71,17 @@ export class Assistant {
       this.pendingTimer = null;
       $('bot-typing')?.remove();
     }
+
     if (!this.isOpen && this.installOfferTimer) {
       clearTimeout(this.installOfferTimer);
       this.installOfferTimer = null;
     }
+  }
+
+  openForQuestion(question) {
+    if (!question) return;
+    if (!this.isOpen) this.toggle();
+    this.trigger(question);
   }
 
   historyKey() { return 'mbtech.chat.history.v1'; }
@@ -162,6 +170,7 @@ export class Assistant {
 
   search(q) {
     q = q.trim();
+    track('search', { search: q });
     const { data } = getState();
     const budget = extractChatBudget(q);
     const intent = /course|learn|training|class|frontend|backend|design|data/.test(q) ? 'courses'

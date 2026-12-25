@@ -37,7 +37,27 @@ function loadTrackers() {
 export function track(event, params = {}) {
   if (storage.get(KEY) !== 'granted') return;
   window.gtag?.('event', event, params);
-  window.fbq?.('trackCustom', event, params);
+  const metaEvents = {
+    page_view: 'PageView',
+    search: 'Search',
+    view_item: 'ViewContent',
+    add_to_cart: 'AddToCart',
+    begin_checkout: 'InitiateCheckout',
+    purchase: 'Purchase',
+    generate_lead: 'Lead',
+    sign_up: 'CompleteRegistration',
+  };
+  const metaEvent = metaEvents[event];
+  if (!metaEvent) return;
+  const metaParams = {
+    currency: params.currency || 'NGN',
+    value: Number(params.value || 0),
+    content_ids: params.item_id ? [String(params.item_id)] : undefined,
+    content_name: params.item_name || undefined,
+    search_string: params.search || undefined,
+    event_id: params.transaction_id || undefined,
+  };
+  window.fbq?.('track', metaEvent, metaParams, metaParams.event_id ? { eventID: metaParams.event_id } : undefined);
 }
 
 export function initConsent() {

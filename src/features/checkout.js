@@ -1,4 +1,4 @@
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase.js';
 import { COLLECTIONS, PAYSTACK_KEY, WHATSAPP_NUM, APP_ID } from '../lib/config.js';
 import { getState, commit, cartList, cartTotal, subscribe } from '../lib/store.js';
@@ -96,6 +96,36 @@ async function saveOrder(order, ref) {
   await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', COLLECTIONS.orders, ref), { ...order, createdAt: serverTimestamp() });
 }
 
+function confirmPaystackPayment(ref, total, successMessage) {
+  const orderRef = doc(db, 'artifacts', APP_ID, 'public', 'data', COLLECTIONS.orders, ref);
+  let checks = 0;
+  const stopAfterTimeout = setTimeout(() => {
+    unsubscribe();
+  }, 30000);
+  const unsubscribe = onSnapshot(orderRef, (snapshot) => {
+    const order = snapshot.data();
+    if (!order) return;
+    checks += 1;
+    if (order.status === 'Paid') {
+      clearTimeout(stopAfterTimeout);
+      unsubscribe();
+      track('purchase', { transaction_id: ref, value: total, currency: 'NGN' });
+      toast(successMessage);
+    } else if (order.status === 'Payment Mismatch') {
+      clearTimeout(stopAfterTimeout);
+      unsubscribe();
+      toast('Payment verification found a mismatch. Our team will review the transaction.', 'error');
+    } else if (checks >= 20) {
+      clearTimeout(stopAfterTimeout);
+      unsubscribe();
+      toast('Payment submitted. Confirmation is still processing; keep your transaction reference.', 'info');
+    }
+  }, (error) => {
+    clearTimeout(stopAfterTimeout);
+    console.warn('Could not confirm Paystack payment status:', error.code || error.message);
+  });
+}
+
 export async function processCheckout(method, btn) {
   const s = getState();
   const type = s.checkoutType;
@@ -140,9 +170,8 @@ export async function processCheckout(method, btn) {
               return;
             }
             finish();
-            track('purchase', { transaction_id: res.reference || ref, value: total, currency: 'NGN' });
-            toast('Payment received. We are confirming it now.');
-            window.location.href = waLink(WHATSAPP_NUM, waMsg(`Payment made via Paystack (txn ${res.reference || ref}). Please confirm my ${isStore ? 'order' : 'enrollment'}.`));
+            confirmPaystackPayment(ref, total, 'Payment confirmed and securely verified.');
+            window.location.href = waLink(WHATSAPP_NUM, waMsg(`Paystack payment submitted (txn ${res.reference || ref}). Please confirm my ${isStore ? 'order' : 'enrollment'} once verification completes.`));
           },
           onClose: () => toast('Payment window closed. Your order is saved; you can retry any time.', 'info'),
         });
