@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { esc, normalizePhone, isEmail, naira, orderRef, safeUrl, csvCell } from './utils.js';
+import { esc, normalizePhone, isEmail, naira, orderRef, safeUrl, csvCell, normalizeProductImage, categoryFallbackImage } from './utils.js';
 
 describe('esc', () => {
   it('escapes quotes so attribute injection is impossible', () => {
@@ -48,5 +48,15 @@ describe('safeUrl', () => {
   it('keeps https and roots relative catalog paths', () => {
     expect(safeUrl('https://x.com/a.png')).toBe('https://x.com/a.png');
     expect(safeUrl('product-img/a.png')).toBe('https://mbtech.com.ng/product-img/a.png');
+  });
+  it('expands product image shorthand and category aliases', () => {
+    expect(normalizeProductImage('gadgets/iphone.png')).toBe('/product-img/gadgets/iphone.png');
+    expect(normalizeProductImage('electrical/image.png')).toBe('/product-img/electricals/image.png');
+    expect(normalizeProductImage('gadgets/iphone/black/front.png')).toBe('/product-img/gadgets/iphone/black/front.png');
+    expect(normalizeProductImage('custom/nested/catalog/image.png')).toBe('/product-img/custom/nested/catalog/image.png');
+  });
+  it('provides fixed category fallback images', () => {
+    expect(categoryFallbackImage('Solar & Energy')).toBe('/product-img/defaults/solar-energy.svg');
+    expect(categoryFallbackImage('Electricals')).toBe('/product-img/defaults/electricals.svg');
   });
 });

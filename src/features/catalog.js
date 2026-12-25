@@ -2,14 +2,14 @@ import { onSnapshot } from 'firebase/firestore';
 import { col } from '../lib/firebase.js';
 import { COLLECTIONS } from '../lib/config.js';
 import { getState, commit, subscribe, cartList, cartTotal, cartCount } from '../lib/store.js';
-import { esc, safeUrl, naira, formatDate } from '../lib/utils.js';
+import { esc, productImageUrl, categoryFallbackImage, naira, formatDate } from '../lib/utils.js';
 import { refreshIcons, skeletonCards, openModal } from '../lib/ui.js';
 import { track } from '../lib/consent.js';
 
 const $ = (id) => document.getElementById(id);
 const FALLBACK_IMG = '/logo.png';
-const img = (src, cls, alt = '') =>
-  `<img src="${esc(safeUrl(src, FALLBACK_IMG))}" alt="${esc(alt)}" loading="lazy" decoding="async" data-fallback class="${cls}">`;
+const img = (src, cls, alt = '', category = '') =>
+  `<img src="${esc(productImageUrl(src, category))}" alt="${esc(alt)}" loading="lazy" decoding="async" data-fallback class="${cls}" onerror="this.onerror=null;this.src='${esc(categoryFallbackImage(category))}'">`;
 
 // ---------- Firestore subscriptions (lazy, de-duplicated) ----------
 const live = new Set();
@@ -60,7 +60,7 @@ const emptyState = (icon, title, text) => `
 const homeProductCard = (p) => `
   <button type="button" data-action="shop-home-product" data-id="${esc(p.id)}" class="text-left group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:border-emerald-300 transition-all flex flex-col focus-visible:ring-2 focus-visible:ring-brand-green">
     <div class="relative aspect-square bg-slate-100 overflow-hidden p-4">
-      ${img(p.image, 'w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-500', p.name)}
+      ${img(p.image, 'w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-500', p.name, p.category)}
       ${p.type === 'service' ? '<span class="absolute top-3 left-3 bg-slate-900/80 text-white text-[9px] font-bold px-2 py-1 rounded-full uppercase">Service</span>' : ''}
     </div>
     <div class="p-4 flex flex-col flex-1">
@@ -92,7 +92,7 @@ function productCard(p) {
   return `
   <article class="group bg-white rounded-[2rem] border overflow-hidden hover:shadow-2xl hover:shadow-green-500/10 transition-all duration-300 flex flex-col ${line ? 'border-brand-green ring-2 ring-brand-green/20' : 'border-slate-100'}">
     <div class="relative aspect-square w-full overflow-hidden bg-slate-100">
-      ${img(p.image, 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-700', p.name)}
+      ${img(p.image, 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-700', p.name, p.category)}
       <div class="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-transparent to-transparent"></div>
       <div class="absolute top-4 right-4"><span class="bg-white/95 backdrop-blur text-brand-dark text-xs font-extrabold px-3 py-1.5 rounded-lg shadow-sm">${naira(p.price)}</span></div>
       <div class="absolute bottom-4 left-4"><span class="text-white text-[10px] font-bold px-3 py-1.5 rounded-lg uppercase tracking-wider shadow-sm ${p.category === 'Solar' ? 'bg-amber-500' : 'bg-brand-green'}">${esc(p.category || 'Gadget')}</span></div>
@@ -266,7 +266,8 @@ export function showProduct(id) {
   const p = getState().data.products.find((x) => x.id === id);
   if (!p) return;
   const set = (i, v) => ($(i).textContent = v ?? '');
-  $('sm-image').src = safeUrl(p.image, FALLBACK_IMG);
+  $('sm-image').src = productImageUrl(p.image, p.category);
+  $('sm-image').onerror = () => { $('sm-image').onerror = null; $('sm-image').src = categoryFallbackImage(p.category); };
   $('sm-image').alt = p.name || '';
   set('sm-category', p.category || ''); set('sm-title', p.name); set('sm-desc', p.description);
   set('sm-price', Number(p.price || 0).toLocaleString('en-NG'));
@@ -309,7 +310,7 @@ export function showCourse(id) {
 export function showUpdate(id) {
   const u = getState().data.updates.find((x) => x.id === id);
   if (!u) return;
-  $('rm-image').src = safeUrl(u.image, FALLBACK_IMG);
+  $('rm-image').src = productImageUrl(u.image, u.category);
   $('rm-category').textContent = u.category || '';
   $('rm-date').innerHTML = `<i data-lucide="clock" class="inline w-3.5 h-3.5 mr-1"></i> ${esc(u.date || 'Recent')}`;
   $('rm-title').textContent = u.title || '';

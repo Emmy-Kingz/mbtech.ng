@@ -10,19 +10,50 @@ export const csvCell = (value) => {
   return text.replace(/\r\n|\r|\n/g, ' ');
 };
 
+export const PRODUCT_IMAGE_BASE = '/product-img/';
+
+export const categoryImageFolder = (category) => {
+  const key = String(category || '').trim().toLowerCase();
+  if (key.includes('solar')) return 'solar-energy';
+  if (key.includes('gadget')) return 'gadgets';
+  if (key === 'electrical' || key.includes('electrical')) return 'electricals';
+  if (key.includes('software')) return 'software';
+  if (key.includes('service')) return 'services';
+  return '';
+};
+
+export const categoryFallbackImage = (category) => {
+  const folder = categoryImageFolder(category);
+  return folder ? `${PRODUCT_IMAGE_BASE}defaults/${folder}.svg` : '/logo.png';
+};
+
+export const normalizeProductImage = (u) => {
+  let raw = String(u || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) return raw;
+  raw = raw.replace(/^\.?\//, '').replace(/^public\//, '');
+  if (raw.toLowerCase().startsWith('product-img/')) raw = raw.slice('product-img/'.length);
+  raw = raw.replace(/^electrical\//i, 'electricals/');
+  return PRODUCT_IMAGE_BASE + raw.replace(/^\/+/, '');
+};
+
 /** Allow only http(s) / same-origin image URLs; anything else falls back. */
 export const safeUrl = (u, fallback = '/logo.png') => {
   try {
     let raw = String(u || '').trim();
     if (!raw) return fallback;
-    // Catalog images are stored as relative paths like "product-img/gadgets/x.png"
-    if (!/^(https?:)?\/\//i.test(raw) && !raw.startsWith('/') && !/^[a-z][a-z0-9+.-]*:/i.test(raw)) raw = '/' + raw;
+    if (!/^(https?:)?\/\//i.test(raw) && !raw.startsWith('/') && !/^[a-z][a-z0-9+.-]*:/i.test(raw)) {
+      raw = normalizeProductImage(raw);
+    }
     const url = new URL(raw, location.origin);
     return /^https?:$/.test(url.protocol) ? url.href : fallback;
   } catch {
     return fallback;
   }
 };
+
+export const productImageUrl = (u, category) =>
+  safeUrl(u, categoryFallbackImage(category));
 
 export const naira = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');
 

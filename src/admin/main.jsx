@@ -12,7 +12,7 @@ import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimest
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID } from '../lib/config.js';
 import { isAdminUser } from '../lib/adminAuth.js';
-import { csvCell } from '../lib/utils.js';
+import { csvCell, normalizeProductImage, productImageUrl, categoryFallbackImage } from '../lib/utils.js';
 import '../styles/admin.css';
 
 const appId = APP_ID;
@@ -156,6 +156,7 @@ const appId = APP_ID;
             const [isInfoModalOpen, setInfoModalOpen] = useState(false);
             const [isGigModalOpen, setGigModalOpen] = useState(false);
             const [isSettingsModalOpen, setSettingsModalOpen] = useState(false);
+            const [storeImageSource, setStoreImageSource] = useState('shortcut');
 
             // Refs for CSV uploads
             const storeFileInput = React.useRef(null);
@@ -317,6 +318,17 @@ const appId = APP_ID;
                 const formData = new FormData(e.target);
                 const payload = Object.fromEntries(formData.entries());
                 Object.assign(payload, extraData);
+                if (tabName === 'store') {
+                    const source = formData.get('imageSource');
+                    const rawImage = String(payload.image || '').trim();
+                    if (!rawImage) payload.image = '';
+                    else if (source === 'url') {
+                        payload.image = /^https?:\/\//i.test(rawImage) ? rawImage : '';
+                    } else {
+                        payload.image = normalizeProductImage(rawImage);
+                    }
+                    delete payload.imageSource;
+                }
                 
                 if (payload.price) payload.price = parseFloat(payload.price);
                 if (payload.oldPrice) payload.oldPrice = parseFloat(payload.oldPrice);
@@ -383,8 +395,11 @@ const appId = APP_ID;
                 }
             };
 
-            const openModal = (item, setModalOpen) => {
+            const openModal = (item, setModalOpen, tabName = '') => {
                 setCurrentItem(item);
+                if (tabName === 'store') {
+                    setStoreImageSource(/^https?:\/\//i.test(String(item?.image || '').trim()) ? 'url' : 'shortcut');
+                }
                 setModalOpen(true);
             };
 
@@ -710,7 +725,7 @@ const appId = APP_ID;
                                         <button onClick={() => storeFileInput.current?.click()} className="bg-white border border-slate-200 hover:border-brand-500 text-slate-700 px-5 py-2.5 rounded-xl font-bold flex items-center shadow-sm transition-all hover:-translate-y-0.5">
                                             <UploadCloud size={18}/> <span className="ml-2 hidden sm:inline">Import CSV</span>
                                         </button>
-                                        <button onClick={() => openModal(null, setStoreModalOpen)} className="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center shadow-sm transition-all hover:-translate-y-0.5">
+                                        <button onClick={() => openModal(null, setStoreModalOpen, 'store')} className="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center shadow-sm transition-all hover:-translate-y-0.5">
                                             <Plus size={18}/> <span className="ml-2">Add Item</span>
                                         </button>
                                     </div>
@@ -731,7 +746,7 @@ const appId = APP_ID;
                                                 {filteredStore.map(item => (
                                                     <tr key={item.id} className="hover:bg-slate-50 transition-colors">
                                                         <td className="p-5 flex items-center gap-4 min-w-[250px]">
-                                                            <img src={item.image} alt="" className="w-12 h-12 rounded-xl object-cover bg-slate-100 border border-slate-200 flex-shrink-0" onError={(e) => { e.target.src='https://placehold.co/100?text=IMG' }} />
+                                                            <img src={productImageUrl(item.image, item.category)} alt="" className="w-12 h-12 rounded-xl object-cover bg-slate-100 border border-slate-200 flex-shrink-0" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = categoryFallbackImage(item.category); }} />
                                                             <div>
                                                                 <span className="font-bold text-slate-800 line-clamp-1">{item.name}</span>
                                                                 {item.featured && <span className="text-[9px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold uppercase">Featured</span>}
@@ -746,7 +761,7 @@ const appId = APP_ID;
                                                         <td className="p-5 text-base font-extrabold text-slate-800 whitespace-nowrap">{(item.price || 0).toLocaleString()}</td>
                                                         <td className="p-5 text-right whitespace-nowrap">
                                                             <div className="flex justify-end gap-2">
-                                                                <button onClick={() => openModal(item, setStoreModalOpen)} className="p-2 text-slate-400 hover:text-brand-600 bg-white border border-slate-200 hover:border-brand-200 rounded-lg shadow-sm"><Edit size={16}/></button>
+                                                                <button onClick={() => openModal(item, setStoreModalOpen, 'store')} className="p-2 text-slate-400 hover:text-brand-600 bg-white border border-slate-200 hover:border-brand-200 rounded-lg shadow-sm"><Edit size={16}/></button>
                                                                 <button onClick={() => handleDelete('store', item.id)} className="p-2 text-slate-400 hover:text-red-600 bg-white border border-slate-200 hover:border-red-200 rounded-lg shadow-sm"><Delete size={16}/></button>
                                                             </div>
                                                         </td>
@@ -1049,8 +1064,18 @@ const appId = APP_ID;
                                 <span className="ml-3 text-sm font-bold text-slate-700">Feature this product on homepage</span>
                             </label>
                             <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Image URL</label>
-                                <input name="image" type="url" required defaultValue={currentItem?.image} placeholder="https://..." className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none text-slate-900 font-medium transition-all" />
+                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Product Image Source</label>
+                                <select name="imageSource" value={storeImageSource} onChange={(e) => setStoreImageSource(e.target.value)} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none text-slate-900 font-medium transition-all appearance-none">
+                                    <option value="shortcut">GitHub product folder shortcut</option>
+                                    <option value="url">External image URL</option>
+                                </select>
+                                <input key={`${storeImageSource}-${currentItem?.id || 'new'}`} name="image" defaultValue={storeImageSource === 'shortcut' ? (currentItem?.image || '').replace(/^\/product-img\//, '') : (currentItem?.image || '')} placeholder={storeImageSource === 'url' ? 'https://example.com/image.png' : 'gadgets/iphone/black/front.png'} className="mt-3 w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none text-slate-900 font-medium transition-all" />
+                                <p className="mt-1.5 text-xs text-slate-400">
+                                    {storeImageSource === 'shortcut'
+                                        ? 'Shortcut is relative to public/product-img/.'
+                                        : 'Use a direct, publicly accessible HTTPS image link.'}
+                                    {' '}Leave blank or broken to use the selected category default.
+                                </p>
                             </div>
                             <div>
                                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Description</label>
