@@ -4,7 +4,7 @@ MBTECH NG is a responsive Vite/React web platform for Mesobest Technology NG. It
 
 - Live site: https://mbtech.com.ng
 - Public repository: https://github.com/Emmy-Kingz/mbtech.ng
-- Development repository: https://github.com/Emmy-Kingz/mbtech_ng
+- Default branch: `main`
 
 ## Platform Features
 
@@ -20,6 +20,9 @@ MBTECH NG is a responsive Vite/React web platform for Mesobest Technology NG. It
 - Talent and gig network with talent registration and gig applications.
 - Quick project/request form and direct WhatsApp handoff.
 - Public updates/news, events, legal pages, consent controls, and MBTECH assistant recommendations.
+- Standalone FAQ content covering courses, payments, delivery, warranties, support and opportunities.
+- Context-aware MBTECH AI that observes in-session page, catalog, search and selected-item activity to personalize later replies.
+- Mobile chatbot bottom sheet that adapts to the visible viewport and does not force page zoom or steal focus on open.
 - Google Analytics and Facebook Pixel loading only after analytics consent.
 - Installable Progressive Web App support and offline caching.
 - Accessible modals, keyboard labels, responsive tables/cards, lazy-loaded imagery, and image fallbacks.
@@ -53,6 +56,8 @@ The CRM is available at `/crm.html`.
 - Internal CRM notes stored in Firestore.
 - Order filtering and status updates.
 - Admin-only access enforced by Firestore rules.
+- Super-admin-only order deletion.
+- Chatbot follow-up capture and CRM management.
 
 ### Server and Payment Infrastructure
 
@@ -65,6 +70,7 @@ The CRM is available at `/crm.html`.
 - Server-side order re-pricing against Firestore catalog data.
 - Firestore order status updates only after valid verified payment events.
 - Firebase Functions runtime configured for Node.js 20.
+- Admin and super-admin roles managed through server-backed Firebase authorization.
 
 ## Technology Stack
 
@@ -207,7 +213,11 @@ For a server-side script, set Google Application Default Credentials and run:
 cd functions
 npm ci
 npm run admin:add -- AUTH_USER_UID
+# Grant order-deletion and super-admin privileges separately:
+npm run admin:add -- AUTH_USER_UID --superadmin
 ```
+
+Only grant `--superadmin` to staff who are explicitly authorized to delete orders.
 
 ### Firestore
 
@@ -243,6 +253,7 @@ npx firebase-tools deploy --only functions --project mbtechstore-17984
 Set the deployed `paystackWebhook` URL in the Paystack Dashboard. Test using Paystack test keys before production use.
 
 The webhook verifies the `x-paystack-signature` header, the Paystack currency and amount, and live catalog totals before updating an order.
+The browser Paystack callback is a user-experience confirmation only. It does not change the Firestore order status or payment record.
 
 ## Security Summary
 
@@ -258,9 +269,7 @@ See [SECURITY.md](./SECURITY.md) for reporting and security operations.
 
 ## Migration and Deployment
 
-The live custom domain repository is `Emmy-Kingz/mbtech.ng`. The development repository is `Emmy-Kingz/mbtech_ng`.
-
-Production deployments happen by merging validated changes into the live repository `main` branch. The live repository should retain:
+Production deployments happen by merging validated changes into `main`. The live repository should retain:
 
 - `public/CNAME` with `mbtech.com.ng`
 - GitHub Pages source set to GitHub Actions

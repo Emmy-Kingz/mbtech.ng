@@ -66,7 +66,9 @@ Public writes are validated by Firestore rules:
 - Orders must contain valid customer details, positive totals, allowed item lists, and an allowed payment/status combination.
 - `userId` must be `anonymous` or match the authenticated UID.
 - Public lead submissions are validated for type, name, phone, email, status, skill, and opportunity fields.
+- Public chatbot follow-ups require a `chatbot` source and validated source, contact, enquiry, status, and priority fields.
 - Public browser code cannot update existing orders or set an order to `Paid`.
+- Only administrators can read or manage chatbot follow-ups.
 
 ### Registered Users
 
@@ -91,6 +93,15 @@ Admin authorization is enforced in Firestore rules. An admin document or custom 
 
 Only staff with administrative responsibility should receive admin documents or claims.
 
+### Super-admins
+
+Super-admin access is separate and is required for order deletion:
+
+- A real/non-anonymous account with a `superadmin: true` custom claim.
+- A document at `/superadmins/<firebase-auth-uid>`.
+
+Super-admin privileges should be limited to staff who are authorized to perform destructive operations.
+
 ## Firestore Security
 
 `firestore.rules` is the authoritative access-control file.
@@ -98,9 +109,11 @@ Only staff with administrative responsibility should receive admin documents or 
 Important protections:
 
 - Product, course, update, event, and gig writes are admin-only.
-- Order updates and deletion are admin-only.
+- Order updates are admin-only.
+- Order deletion additionally requires super-admin authorization.
 - Only admins can list and manage leads.
 - CRM notes require admin access.
+- Chatbot follow-ups require admin access for reads and management.
 - Registered user profile administration is admin-only.
 - All unmatched document paths default to deny.
 
@@ -118,6 +131,8 @@ Test rules before deployment with staging or emulator credentials that cover:
 - Unauthorized update/delete operations.
 - Admin UID document access.
 - Admin custom claims.
+- Super-admin UID document access and order deletion.
+- Chatbot follow-up validation and admin-only management.
 - Anonymous account denial for protected operations.
 
 ## Authentication Operations
@@ -182,6 +197,7 @@ Operational requirements:
 - Rotate the Paystack secret if exposure is suspected.
 
 Browser-side payment fields are user interface data only and must not be trusted by Firestore or the webhook.
+The Paystack completion callback may start a WhatsApp confirmation flow, but it is not an authorization event and must not be treated as proof of payment. Firestore payment status changes only through the verified webhook or an authorized manual operation.
 
 ## Data Protection
 
@@ -191,6 +207,8 @@ Collections contain personal information. Limit access and collection to operati
 - Order and delivery details.
 - Talent skills and opportunity requests.
 - Internal CRM notes.
+- Chatbot enquiries, submitted names and email addresses.
+- Temporary in-session browsing context used only to personalize chatbot replies.
 
 Operations should define and honor:
 
@@ -201,7 +219,7 @@ Operations should define and honor:
 - Backup and restore procedures.
 - Incident handling and breach notification requirements.
 
-Legal text in the application is a draft. Confirm Nigerian NDPA/FCCPA obligations and operational promises with qualified legal counsel before launch or changes to retention, refund, notification, or personal-data practices.
+Legal text in the application is a draft. Confirm Nigerian NDPA obligations and operational promises with qualified legal counsel before launch or changes to retention, refund, notification, or personal-data practices.
 
 ## Content and Third Parties
 

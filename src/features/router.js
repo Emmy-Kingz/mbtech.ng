@@ -24,6 +24,8 @@ function openDetail(name, id) {
 export function handleRoute() {
   const [view = 'home', id] = (location.hash || '#home').slice(1).split('/');
   const name = document.getElementById('view-' + view) ? view : 'home';
+  window.mbtechBot?.observe('page', name);
+  if (id) window.mbtechBot?.observe(name === 'store' ? 'product' : name === 'courses' ? 'course' : name === 'info' ? 'article' : 'detail', id);
 
   document.querySelectorAll('.page-view').forEach((el) => el.classList.toggle('active', el.id === 'view-' + name));
   document.title = TITLES[name] || TITLES.home;

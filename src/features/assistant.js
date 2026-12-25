@@ -7,20 +7,12 @@ import { addDoc, serverTimestamp } from 'firebase/firestore';
 import { col } from '../lib/firebase.js';
 import { canOfferAppInstall, installApp } from './pwa.js';
 import { track } from '../lib/consent.js';
+import { FAQ_KNOWLEDGE } from '../lib/faq.js';
 
 const $ = (id) => document.getElementById(id);
 const NAME = 'MBTECH AI';
 
-// Rule-based assistant over live catalog data. All catalog text is escaped; click targets use
-// data-action (the original interpolated raw ids into inline onclick handlers).
-const FAQ = [
-  [/\b(hi|hello|hey|good (morning|afternoon|evening))\b/, 'Hello! How can I assist you today?'],
-  [/location|address|where (are|is)|visit/, 'We are located in Ikorodu, Lagos, Nigeria, and serve customers and students online nationwide. 🌍'],
-  [/certificate|certified/, 'Yes! Academy courses come with a verifiable certificate on completion. 🎓'],
-  [/pay|payment|transfer|installment/, 'You can pay securely with Paystack (card or bank), or place your order on WhatsApp and pay by bank transfer.'],
-  [/deliver|shipping|ship/, 'We deliver gadgets and solar equipment nationwide. Delivery cost and time depend on your location, so confirm on WhatsApp at checkout.'],
-  [/refund|return|warranty/, 'See our Refund Policy in the footer. In short: academy refunds within 7 days (under 20% accessed), store returns within 7 days if unused.'],
-];
+// Rule-based assistant over live catalog and FAQ knowledge.
 
 const item = (action, id, tone, title, sub) =>
   `<button type="button" data-action="${action}" data-id="${esc(id)}" class="text-left w-full ${tone} p-2.5 rounded-lg border hover:shadow-sm transition-shadow"><p class="text-xs font-bold text-slate-800 truncate">${esc(title)}</p><p class="text-[10px] text-slate-500">${esc(sub)}</p></button>`;
@@ -35,12 +27,70 @@ export class Assistant {
     this.interactionCount = 0;
     this.installOfferShown = false;
     this.installOfferTimer = null;
+    this.behaviour = this.restoreBehaviour();
+    this.renderFAQ();
+    this.bindMobileViewport();
     try {
       this.installOfferShown = sessionStorage.getItem('mbtech.chat.install-offered') === '1';
     } catch {
       // Session storage can be unavailable in private browsing.
     }
     subscribe(() => this.refreshSalesIdentity());
+  }
+
+  behaviourKey() { return 'mbtech.chat.behaviour.v1'; }
+
+  restoreBehaviour() {
+    try {
+      return JSON.parse(sessionStorage.getItem(this.behaviourKey()) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  saveBehaviour() {
+    try {
+      sessionStorage.setItem(this.behaviourKey(), JSON.stringify(this.behaviour));
+    } catch {
+      // Private browsing or disabled storage can disable history; chat remains usable.
+    }
+  }
+
+  observe(type, value) {
+    if (!value) return;
+    this.behaviour.last = { type, value, at: Date.now() };
+    this.behaviour[type] = value;
+    this.behaviour.updatedAt = Date.now();
+    this.saveBehaviour();
+  }
+
+  renderFAQ() {
+    const list = $('faq-list');
+    if (!list) return;
+    list.innerHTML = FAQ_KNOWLEDGE.map((entry) => `
+      <div class="faq-item border border-slate-200 rounded-2xl overflow-hidden cursor-pointer bg-white transition-colors" data-action="toggle-active" role="button" tabindex="0" aria-expanded="false">
+        <div class="p-5 md:p-6 flex justify-between items-center gap-4 hover:bg-slate-50">
+          <div>
+            <span class="text-[9px] font-extrabold uppercase tracking-widest text-brand-blue">${esc(entry.category)}</span>
+            <h3 class="font-bold text-slate-900 mt-1">${esc(entry.question)}</h3>
+          </div>
+          <i data-lucide="chevron-down" class="faq-icon w-5 h-5 shrink-0 text-slate-400 transition-transform"></i>
+        </div>
+        <div class="faq-content px-5 md:px-6"><p class="py-4 text-sm text-slate-500 border-t border-slate-100">${esc(entry.answer)}</p></div>
+      </div>`).join('');
+  }
+
+  bindMobileViewport() {
+    if (!window.visualViewport) return;
+    const update = () => {
+      if (!this.isOpen) return;
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        document.documentElement.style.setProperty('--chat-viewport-height', `${Math.round(window.visualViewport.height)}px`);
+        document.documentElement.style.setProperty('--chat-viewport-offset', `${Math.round(window.visualViewport.offsetTop)}px`);
+      }
+    };
+    window.visualViewport.addEventListener('resize', update);
+    window.visualViewport.addEventListener('scroll', update);
   }
 
   refreshSalesIdentity() {
@@ -64,7 +114,11 @@ export class Assistant {
       if (!this.greeted) { this.greet(); this.greeted = true; }
       this.quick();
       this.restoreHistory();
-      $('chat-input')?.focus();
+      if (window.matchMedia('(min-width: 768px)').matches) $('chat-input')?.focus();
+      if (window.visualViewport && window.matchMedia('(max-width: 767px)').matches) {
+        document.documentElement.style.setProperty('--chat-viewport-height', `${Math.round(window.visualViewport.height)}px`);
+        document.documentElement.style.setProperty('--chat-viewport-offset', `${Math.round(window.visualViewport.offsetTop)}px`);
+      }
       this.scheduleInstallOffer();
     } else if (this.pendingTimer) {
       clearTimeout(this.pendingTimer);
@@ -134,14 +188,19 @@ export class Assistant {
 
   greet() {
     const view = (location.hash || '#home').slice(1).split('/')[0];
-    if (view === 'store') { this.add('Welcome to the Tech Store! 🛍️ Looking for a phone, solar kit or a service?'); this.rec('store', true); }
+    const last = this.behaviour.last;
+    if (last?.type === 'page' && last.value === 'store') { this.add('Welcome back to the Tech Store! 🛍️ Looking for a gadget, solar kit or service?'); this.rec('store', true); }
+    else if (last?.type === 'page' && last.value === 'courses') { this.add("Welcome back to the Academy. 🎓 Here are some popular ways to start:"); this.rec('course'); }
+    else if (last?.type === 'page' && last.value === 'connect') { this.add('Welcome back to Talent Connect. 💼 Here are some open opportunities:'); this.rec('gig'); }
+    else if (view === 'store') { this.add('Welcome to the Tech Store! 🛍️ Looking for a phone, solar kit or service?'); this.rec('store', true); }
     else if (view === 'courses') { this.add("Ready to upskill? 🎓 Here's where most people start:"); this.rec('course'); }
     else if (view === 'connect') { this.add('Looking for opportunities? 💼 Here are some open gigs:'); this.rec('gig'); }
-    else this.add(`Hi there! 👋 I'm ${NAME}. Ask me about courses, gadgets, solar, or job opportunities.`);
+    else this.add(`Hi there! 👋 I'm ${NAME}. I know about courses, certificates, payments, delivery, warranties and job opportunities.`);
   }
 
   trigger(txt) {
     this.add(txt, '', 'user');
+    this.observe('question', txt);
     this.interactionCount += 1;
     if (this.interactionCount >= 3) this.offerAppInstall();
     const c = $('chat-messages');
@@ -164,7 +223,9 @@ export class Assistant {
       return this.add('A team member can help you directly:', `<a href="${esc(waLink(WHATSAPP_NUM, msg))}" target="_blank" rel="noopener" class="mt-2 block text-center w-full bg-[#25D366] text-white p-3 rounded-lg text-xs font-bold">Open WhatsApp</a>`);
     }
     if (/promo|featured|deal|offer|discount/.test(t)) { this.add('Here are our featured items:'); return this.rec('store', true); }
-    for (const [re, reply] of FAQ) if (re.test(t)) return this.add(reply);
+    for (const entry of FAQ_KNOWLEDGE) {
+      if (entry.patterns.some((pattern) => pattern.test(t))) return this.add(entry.answer);
+    }
     this.search(t);
   }
 

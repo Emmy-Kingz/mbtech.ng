@@ -70,9 +70,15 @@ initData();
 
 // ---- Controls ----
 const bind = (id, fn, ev = 'input') => $(id)?.addEventListener(ev, fn);
-bind('store-search', debounce((e) => commit((st) => { st.filters.store.q = e.target.value; })));
+bind('store-search', debounce((e) => {
+  commit((st) => { st.filters.store.q = e.target.value; });
+  if (e.target.value.trim()) window.mbtechBot?.observe('store_search', e.target.value.trim());
+}));
 bind('store-sort', (e) => commit((st) => { st.filters.store.sort = e.target.value; }), 'change');
-bind('course-search', debounce((e) => commit((st) => { st.filters.course.q = e.target.value; })));
+bind('course-search', debounce((e) => {
+  commit((st) => { st.filters.course.q = e.target.value; });
+  if (e.target.value.trim()) window.mbtechBot?.observe('course_search', e.target.value.trim());
+}));
 
 // ---- Animated counters ----
 function initCounters() {

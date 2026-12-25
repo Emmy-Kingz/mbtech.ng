@@ -14,6 +14,7 @@ export function toggleCart(type, id) {
     if (idx > -1) list.splice(idx, 1);
     else list.push({ ...item, qty: 1 });
   });
+  if (!exists) window.mbtechBot?.observe(type === 'store' ? 'product_interest' : 'course_interest', item.name || item.title || id);
   toast(exists ? 'Removed from cart' : 'Added to cart', exists ? 'info' : 'success');
   if (!exists) track('add_to_cart', { item_id: id, item_name: item.name || item.title, value: item.price, currency: 'NGN' });
 }

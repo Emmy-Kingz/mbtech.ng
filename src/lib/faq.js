@@ -1,0 +1,86 @@
+export const FAQ_KNOWLEDGE = [
+  {
+    category: 'Academy',
+    question: 'Do you offer certificates?',
+    answer: 'Yes. Eligible academy courses include a verifiable MBTECH certificate after required lessons, exercises and the final project are completed.',
+    patterns: [/\b(certificate|certificates|certified|certification)\b/],
+  },
+  {
+    category: 'Academy',
+    question: 'Are classes physical or virtual?',
+    answer: 'Both formats may be available. Online cohorts use live or guided sessions with practical assignments, while mentor-led physical sessions depend on location and cohort availability.',
+    patterns: [/\b(physical|virtual|online|offline|classes|class format|cohort)\b/],
+  },
+  {
+    category: 'Academy',
+    question: 'Can beginners join your courses?',
+    answer: 'Yes. Most beginner-friendly courses start with foundations. Each course page states prerequisites, level and duration so you can choose confidently.',
+    patterns: [/\b(beginner|beginners|newbie|starting|prerequisite|prerequisites)\b/],
+  },
+  {
+    category: 'Academy',
+    question: 'How long does an academy course take?',
+    answer: 'Duration varies by course and format. You can find the stated duration and learning level on every course card and detail page.',
+    patterns: [/\b(duration|how long|course length|weeks|months)\b/],
+  },
+  {
+    category: 'Payments',
+    question: 'How do I make payments securely?',
+    answer: 'Use Paystack for supported card, bank and transfer channels. The order is not marked Paid by the browser; payment must be confirmed through the secure payment process.',
+    patterns: [/\b(pay|payment|transfer|installment|installments|paystack)\b/],
+  },
+  {
+    category: 'Payments',
+    question: 'Can I pay through WhatsApp?',
+    answer: 'Yes. WhatsApp checkout lets you share your order or enrollment details for bank-transfer or human-assisted payment support. Keep your order reference for confirmation.',
+    patterns: [/\b(whatsapp|bank transfer|whatsapp checkout)\b/],
+  },
+  {
+    category: 'Store',
+    question: 'What is the return policy for gadgets?',
+    answer: 'Eligible defective or incorrect items should be reported within 7 days with the receipt, original packaging and accessories. Confirmed change-of-mind, damage and solar-installation cases have separate terms.',
+    patterns: [/\b(return|refund|replace|replacement|warranty)\b/],
+  },
+  {
+    category: 'Store',
+    question: 'Do you deliver nationwide?',
+    answer: 'Yes. Gadgets and compatible solar equipment can be delivered nationwide. Delivery cost and lead time depend on location, item size and availability.',
+    patterns: [/\b(deliver|delivery|shipping|ship|nationwide|logistics)\b/],
+  },
+  {
+    category: 'Store',
+    question: 'Do you install solar systems?',
+    answer: 'Yes. We handle compatible solar equipment and installation requests. Share your location, appliance load and budget so the team can recommend a suitable setup.',
+    patterns: [/\b(solar|inverter|battery|installation|install)\b/],
+  },
+  {
+    category: 'Store',
+    question: 'Are products covered by warranty?',
+    answer: 'Warranty terms depend on the product and supplier. The product detail and invoice provide applicable coverage; accidental damage or unauthorised repairs may not be covered.',
+    patterns: [/\b(warranty|guarantee|covered|manufacturer)\b/],
+  },
+  {
+    category: 'Support',
+    question: 'Where is MBTECH located?',
+    answer: 'MBTECH serves customers in Ikorodu, Lagos and provides nationwide support for students and customers online.',
+    patterns: [/\b(location|address|where|office|visit|ikorodu|lagos)\b/],
+  },
+  {
+    category: 'Support',
+    question: 'How do I speak with a real person?',
+    answer: 'Choose Contact Sales in the chatbot and submit your details, or use WhatsApp from the chat for direct support.',
+    patterns: [/\b(real person|human|agent|sales|support|speak|contact)\b/],
+  },
+  {
+    category: 'Opportunities',
+    question: 'Do you have jobs or internship opportunities?',
+    answer: 'Open internships, gigs and employment opportunities appear in the Talent Connect section. Each listing explains the role, location and application process.',
+    patterns: [/\b(job|jobs|gig|gigs|intern|internship|opportunit|hiring|talent)\b/],
+  },
+  {
+    category: 'Opportunities',
+    question: 'How do I apply for a gig?',
+    answer: 'Open the opportunity in Talent Connect, review its details, and select Apply. Your application information is passed to the team through the secure application flow.',
+    patterns: [/\b(apply|application|talent|cv|resume)\b/],
+  },
+];
