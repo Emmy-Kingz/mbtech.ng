@@ -180,7 +180,7 @@ npm run test:mobile
 - `check:seo` inspects built HTML, structured data, robots.txt, sitemap.xml and the Pages custom-domain file.
 - GitHub Actions checks these items before Pages deployment. A separate workflow checks the live public routes after a successful deployment and on a daily schedule.
 
-The Cloud Functions runtime is Node.js 22. These checks intentionally avoid production writes and paid monitoring services. Functions deployment is deliberately not part of GitHub Pages release: Cloud Functions deployment requires Firebase Blaze billing. Run the emulator webhook test before any separately approved staging deployment.
+The Cloud Functions runtime is Node.js 24. These checks intentionally avoid production writes and paid monitoring services. Functions deployment is deliberately not part of GitHub Pages release: Cloud Functions deployment requires Firebase Blaze billing. Run the emulator webhook test before any separately approved staging deployment.
 
 ## Commands
 
