@@ -72,6 +72,17 @@ const homeProductCard = (p) => `
     </div>
   </button>`;
 
+let infoFiltersBound = false;
+function bindInfoFilters() {
+  if (infoFiltersBound) return;
+  const search = $('info-search');
+  const category = $('info-category');
+  if (!search || !category) return;
+  infoFiltersBound = true;
+  search.addEventListener('input', render);
+  category.addEventListener('change', render);
+}
+
 const updateCard = (u, tight = false) => `
   <button type="button" data-action="view-update" data-id="${esc(u.id)}" class="text-left bg-white border border-slate-200 rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl hover:border-brand-blue/30 transition-all group flex flex-col h-full">
     <div class="relative h-48 bg-slate-100 overflow-hidden">
@@ -236,8 +247,22 @@ export function render() {
   }
 
   if (hash === 'info') {
+    bindInfoFilters();
+    const search = $('info-search');
+    const category = $('info-category');
+    const query = (search?.value || '').trim().toLowerCase();
+    const categories = ['All', ...new Set(d.updates.map((u) => u.category).filter(Boolean))];
+    if (category) {
+      const current = category.value || 'All';
+      category.innerHTML = categories.map((value) => `<option value="${esc(value)}" ${value === current ? 'selected' : ''}>${esc(value === 'All' ? 'All categories' : value)}</option>`).join('');
+    }
+    const selectedCategory = category?.value || 'All';
+    const posts = d.updates.filter((u) => {
+      const haystack = `${u.title || ''} ${u.excerpt || ''} ${u.content || ''} ${u.category || ''}`.toLowerCase();
+      return (selectedCategory === 'All' || u.category === selectedCategory) && (!query || haystack.includes(query));
+    });
     $('info-posts-grid').innerHTML = !s.loaded.updates ? skeletonCards(3, false)
-      : d.updates.map((u) => updateCard(u)).join('') || emptyState('file-text', 'No recent updates', 'Check back soon.');
+      : posts.map((u) => updateCard(u)).join('') || emptyState('search', 'No matching insights', 'Try another search or category.');
     $('info-events-grid').innerHTML = !s.loaded.events ? skeletonCards(3, false)
       : d.events.map(eventCard).join('') || emptyState('calendar', 'No upcoming events', 'Follow us on social media for announcements.');
   }
