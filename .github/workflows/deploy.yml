@@ -82,6 +82,11 @@ jobs:
           ref: gh-pages
           path: gh-pages
           fetch-depth: 0
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: protocol.version
+          GIT_CONFIG_VALUE_0: 1
+          GIT_DEFAULT_HASH: sha256
       - uses: actions/download-artifact@v4
         with:
           name: static-site-dist
