@@ -2,7 +2,8 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase.js';
 import { COLLECTIONS, PAYSTACK_KEY, WHATSAPP_NUM, APP_ID } from '../lib/config.js';
 import { getState, commit, cartList, cartTotal, subscribe } from '../lib/store.js';
-import { naira, normalizePhone, isEmail, orderRef, waLink } from '../lib/utils.js';
+import { naira, orderRef, waLink } from '../lib/utils.js';
+import { validateCheckoutDetails, createCheckoutOrder, isMatchingPaystackSuccess } from './checkout-core.js';
 import { openModal, closeModal, toast, withBusy, refreshIcons } from '../lib/ui.js';
 import { clearCart } from './cart.js';
 import { track } from '../lib/consent.js';
@@ -92,15 +93,12 @@ export function openCheckout(type) {
 }
 
 function readForm(isStore) {
-  const name = $('co-name').value.trim();
-  const email = $('co-email').value.trim();
-  const phone = normalizePhone($('co-phone').value);
-  const address = $('co-address').value.trim();
-  if (name.length < 2) return { error: 'Please enter your full name.', field: 'co-name' };
-  if (!isEmail(email)) return { error: 'Enter a valid email address.', field: 'co-email' };
-  if (!phone) return { error: 'Enter a valid Nigerian phone number (e.g. 0708 467 2771).', field: 'co-phone' };
-  if (isStore && address.length < 8) return { error: 'Please enter a full delivery address.', field: 'co-address' };
-  return { name, email, phone, address: isStore ? address : '' };
+  return validateCheckoutDetails({
+    name: $('co-name').value,
+    email: $('co-email').value,
+    phone: $('co-phone').value,
+    address: $('co-address').value,
+  }, isStore);
 }
 
 async function saveOrder(order, ref) {
@@ -121,16 +119,15 @@ export async function processCheckout(method, btn) {
   const ref = orderRef();
   const summary = items.map((i) => `${i.name}${i.qty > 1 ? ` x${i.qty}` : ''}`).join(', ');
 
-  const order = {
-    type: isStore ? 'store_order' : 'course_enrollment',
+  const order = createCheckoutOrder({
+    checkoutType: type,
     userId: s.user?.uid || 'anonymous',
-    customerName: form.name, customerEmail: form.email, customerPhone: form.phone, address: form.address,
-    items, totalAmount: total, paymentMethod: method,
-    // Never trust the browser to say "Paid". Firestore rules force this value; the Paystack
-    // webhook (functions/index.js) flips it to "Paid" after verifying with Paystack's server.
-    status: method === 'paystack' ? 'Awaiting Payment' : 'Pending WhatsApp',
-    transactionRef: ref,
-  };
+    form,
+    items,
+    total,
+    method,
+    reference: ref,
+  });
 
   const finish = () => { clearCart(type); closeModal('checkoutModal'); };
   const waMsg = (head) => `${head}\nRef: ${ref}\nName: ${form.name}\nPhone: ${form.phone}\nEmail: ${form.email}\n${isStore ? `Address: ${form.address}\n` : ''}Items: ${summary}\nTotal: ${naira(total)}`;
@@ -147,7 +144,7 @@ export async function processCheckout(method, btn) {
           channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
           metadata: { custom_fields: [{ display_name: 'Name', value: form.name }, { display_name: 'Items', value: summary }] },
           callback: (res) => {
-            if (res.status !== 'success' || res.reference !== ref) {
+            if (!isMatchingPaystackSuccess(res, ref)) {
               toast('Payment was not completed. Your order is saved; you can retry.', 'error');
               return;
             }
