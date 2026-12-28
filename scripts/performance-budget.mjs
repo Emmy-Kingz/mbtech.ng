@@ -3,33 +3,44 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const manifestPath = resolve('dist/.vite/manifest.json');
-const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+const manifest = JSON.parse(await readFile(resolve('dist/.vite/manifest.json'), 'utf8'));
 const entries = Object.entries(manifest);
-const mainEntry = entries.find(([key, item]) => key === 'src/main.js' || item.src === 'src/main.js')?.[1];
-const assistantLoader = manifest['src/features/assistant-loader.js'];
-const assistantModule = manifest['src/features/assistant.js'];
-
-assert.ok(mainEntry?.file, 'public main.js must be present in the production manifest');
-assert.ok(assistantLoader, 'assistant loader module must be present in the manifest');
-assert.ok(
-  assistantLoader.dynamicImports?.includes('src/features/assistant.js'),
-  'assistant implementation must remain a dynamic import',
+const home = entries.find(([key, item]) => key === 'index.html' || item.src === 'index.html' || key.endsWith('/index.html'));
+const assistant = entries.find(([key, item]) =>
+  key.endsWith('src/features/assistant.js')
+  || key === 'src/features/assistant.js'
+  || item.src?.endsWith('src/features/assistant.js')
 );
-assert.ok(assistantModule?.file, 'assistant must build into a separately addressable chunk');
 
-const eagerFiles = new Set();
-function collectImports(item) {
-  if (!item || eagerFiles.has(item.file)) return;
-  if (item.file) eagerFiles.add(item.file);
-  for (const key of item.imports || []) collectImports(manifest[key]);
+assert.ok(home?.[1]?.file, 'homepage must be present in the production manifest');
+assert.ok(home[1].isEntry, 'homepage HTML must remain a production entry');
+assert.ok(assistant?.[1]?.file, 'assistant must be emitted as a separate production chunk');
+
+const staticFiles = new Set();
+const staticKeys = new Set();
+const dynamicEdges = new Set();
+
+function collectInitialGraph(key) {
+  if (staticKeys.has(key)) return;
+  const item = manifest[key];
+  if (!item) return;
+  staticKeys.add(key);
+  if (item.file) staticFiles.add(item.file);
+  for (const dynamicKey of item.dynamicImports || []) dynamicEdges.add(dynamicKey);
+  for (const importedKey of item.imports || []) collectInitialGraph(importedKey);
 }
-collectImports(mainEntry);
-assert.ok(!eagerFiles.has(assistantModule.file), 'assistant chunk must not be in the initial public JS graph');
+
+collectInitialGraph(home[0]);
+const assistantKey = assistant[0];
+const assistantIsLazy = dynamicEdges.has(assistantKey)
+  || [...dynamicEdges].some((key) => key.endsWith('src/features/assistant.js') || key.endsWith('/assistant.js'));
+
+assert.ok(assistantIsLazy, 'homepage import graph must reach the assistant only through a dynamic import');
+assert.ok(!staticFiles.has(assistant[1].file), 'assistant chunk must not be in the initial public JS graph');
 
 let rawBytes = 0;
 let gzipBytes = 0;
-for (const file of eagerFiles) {
+for (const file of staticFiles) {
   if (!file.endsWith('.js')) continue;
   const bytes = await readFile(resolve('dist', file));
   rawBytes += bytes.byteLength;
