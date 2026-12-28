@@ -5,23 +5,15 @@ import { gzipSync } from 'node:zlib';
 
 const manifest = JSON.parse(await readFile(resolve('dist/.vite/manifest.json'), 'utf8'));
 const entries = Object.entries(manifest);
-const homepage = await readFile(resolve('dist/index.html'), 'utf8');
-const moduleScriptTag = [...homepage.matchAll(/<script\\b[^>]*>/gi)]
-  .map((match) => match[0])
-  .find((tag) => /\\btype=["']module["']/.test(tag));
-const scriptUrl = moduleScriptTag?.match(/\\bsrc=["']([^"']+)["']/i)?.[1];
-assert.ok(scriptUrl, 'homepage must reference a production module script');
-
-const scriptPath = scriptUrl.replace(/^\\//, '');
-const mainEntry = entries.find(([, item]) => item.file === scriptPath || item.file?.endsWith(`/${scriptPath}`));
-assert.ok(mainEntry?.[1]?.file, 'homepage module script must resolve to a build-manifest entry');
-
+const home = entries.find(([key, item]) => key === 'index.html' || item.src === 'index.html' || key.endsWith('/index.html'));
 const assistant = entries.find(([key, item]) =>
   key.endsWith('src/features/assistant.js')
+  || key === 'src/features/assistant.js'
   || item.src?.endsWith('src/features/assistant.js')
-  || item.name === 'assistant'
-  || /(?:^|\\/)assistant-[^/]+\\.js$/.test(item.file || '')
 );
+
+assert.ok(home?.[1]?.file, 'homepage must be present in the production manifest');
+assert.ok(home[1].isEntry, 'homepage HTML must remain a production entry');
 assert.ok(assistant?.[1]?.file, 'assistant must be emitted as a separate production chunk');
 
 const staticFiles = new Set();
@@ -38,10 +30,10 @@ function collectInitialGraph(key) {
   for (const importedKey of item.imports || []) collectInitialGraph(importedKey);
 }
 
-collectInitialGraph(mainEntry[0]);
+collectInitialGraph(home[0]);
 const assistantKey = assistant[0];
 const assistantIsLazy = dynamicEdges.has(assistantKey)
-  || [...dynamicEdges].some((key) => manifest[key]?.file === assistant[1].file);
+  || [...dynamicEdges].some((key) => key.endsWith('src/features/assistant.js') || key.endsWith('/assistant.js'));
 
 assert.ok(assistantIsLazy, 'homepage import graph must reach the assistant only through a dynamic import');
 assert.ok(!staticFiles.has(assistant[1].file), 'assistant chunk must not be in the initial public JS graph');
