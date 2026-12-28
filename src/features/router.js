@@ -34,7 +34,7 @@ function readRoute() {
   const queryView = new URLSearchParams(location.search).get('route');
   const queryId = new URLSearchParams(location.search).get('id');
   if (queryView && PATH_VIEWS.has(queryView)) return { view: queryView, id: queryId || undefined };
-  const pathParts = location.pathname.replace(/^\\/+|\\/+$/g, '').split('/').filter(Boolean);
+  const pathParts = location.pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
   if (pathParts.length && PATH_VIEWS.has(pathParts[0])) return { view: pathParts[0], id: pathParts[1] };
   const hashParts = (location.hash || '#home').slice(1).split('/');
   return { view: hashParts[0] || 'home', id: hashParts[1] };
@@ -46,7 +46,7 @@ export function handleRoute() {
   const route = readRoute();
   const view = route.view || 'home';
   const id = route.id;
-  if (PATH_VIEWS.has(legacy[0]) && !location.pathname.replace(/^\\/+|\\/+$/g, '')) {
+  if (PATH_VIEWS.has(legacy[0]) && !location.pathname.replace(/^\/+|\/+$/g, '')) {
     const clean = legacy[0] === 'home' ? '/' : '/' + legacy[0] + (legacy[1] ? '/' + legacy[1] : '/') ;
     history.replaceState(null, '', clean);
   }
