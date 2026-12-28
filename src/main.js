@@ -108,6 +108,7 @@ if (!liteMode) initPwaExperience();
 setAuthMode(true);
 initConsent();
 window.addEventListener('hashchange', handleRoute);
+window.addEventListener('popstate', handleRoute);
 window.addEventListener('scroll', () => $('navbar')?.classList.toggle('shadow-md', scrollY > 50), { passive: true });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
