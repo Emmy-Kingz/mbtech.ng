@@ -67,9 +67,8 @@ async function readDocument(path) {
     headers: { Authorization: 'Bearer owner' },
   });
 
-  assert.equal(response.status, 200, `Emulator read failed for ${path}: ${await response.text()}`);
   const body = await response.text();
-  assert.equal(response.status, 200, body);
+  assert.equal(response.status, 200, `Emulator read failed for ${path}: ${body}`);
   const document = JSON.parse(body);
   return document.fields || {};
 }
