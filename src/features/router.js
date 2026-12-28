@@ -31,6 +31,9 @@ function openDetail(name, id) {
 const PATH_VIEWS = new Set(['home', 'courses', 'store', 'connect', 'info', 'profile']);
 
 function readRoute() {
+  const queryView = new URLSearchParams(location.search).get('route');
+  const queryId = new URLSearchParams(location.search).get('id');
+  if (queryView && PATH_VIEWS.has(queryView)) return { view: queryView, id: queryId || undefined };
   const pathParts = location.pathname.replace(/^\\/+|\\/+$/g, '').split('/').filter(Boolean);
   if (pathParts.length && PATH_VIEWS.has(pathParts[0])) return { view: pathParts[0], id: pathParts[1] };
   const hashParts = (location.hash || '#home').slice(1).split('/');
