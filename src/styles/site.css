@@ -434,3 +434,24 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
     padding: 4px;
   }
 }
+
+
+@media (max-width: 359px) {
+  #navbar {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: 100vw;
+    overflow: hidden;
+  }
+
+  #navbar > div {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  #navbar > div > a {
+    max-width: calc(100% - 148px);
+  }
+}
