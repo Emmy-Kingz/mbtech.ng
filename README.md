@@ -163,6 +163,7 @@ npm ci
 npm run lint
 npm test
 npm run test:payments
+npm run test:payment-webhook
 npm run test:security
 npm run build
 npm run check:seo
@@ -172,13 +173,14 @@ npm run test:mobile
 ```
 
 - `test:security` runs against the local Firebase emulators using the non-production `demo-mbtech-rules` project ID.
-- `test:payments` verifies webhook signatures and payment decisions against local fixtures only; no payment provider is called.
+- `test:payments` verifies payment helpers against local fixtures only; no payment provider is called.
+- `test:payment-webhook` runs the actual HTTPS function against local Firestore/Functions emulators using an ephemeral dummy secret; it does not call Paystack or Google Cloud.
 - `test:a11y` and `test:mobile` use a local Vite preview. Browser tests block Firebase and Paystack network requests.
 - `check:performance` enforces a static-JavaScript budget and checks that the assistant stays out of the initial page bundle.
 - `check:seo` inspects built HTML, structured data, robots.txt, sitemap.xml and the Pages custom-domain file.
 - GitHub Actions checks these items before Pages deployment. A separate workflow checks the live public routes after a successful deployment and on a daily schedule.
 
-These checks intentionally avoid production writes and paid monitoring services. Keep any real Paystack test-mode transactions and staging Firebase projects as separate, explicitly configured manual release steps.
+The Cloud Functions runtime is Node.js 22. These checks intentionally avoid production writes and paid monitoring services. Functions deployment is deliberately not part of GitHub Pages release: Cloud Functions deployment requires Firebase Blaze billing. Run the emulator webhook test before any separately approved staging deployment.
 
 ## Commands
 
