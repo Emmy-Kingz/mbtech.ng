@@ -196,19 +196,43 @@ export function initForms() {
     });
   });
 
-  // ---- Contact (honeypot + rate limit, as before) ----
-  $('contactForm').addEventListener('submit', (e) => {
+  // ---- Contact (honeypot + local rate limit + CRM lead capture) ----
+  $('contactForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     if (f.get('honeypot')) return;
+    const name = String(f.get('name') || '').trim();
+    const email = String(f.get('email') || '').trim();
+    const subject = String(f.get('subject') || 'General Inquiry').trim();
+    const message = String(f.get('message') || '').trim();
     const last = storage.get('mbtech.lastContact', 0);
     if (Date.now() - last < 60000) return toast('Please wait a minute before sending another message.', 'error');
-    if (!isEmail(f.get('email'))) return toast('Enter a valid email address.', 'error');
-    storage.set('mbtech.lastContact', Date.now());
-    const msg = `*New Website Inquiry*\nName: ${f.get('name')}\nEmail: ${f.get('email')}\nSubject: ${f.get('subject')}\nMessage: ${f.get('message')}`;
-    track('generate_lead', { lead_type: 'contact_form', lead_subject: String(f.get('subject') || '') });
-    window.open(waLink(WHATSAPP_NUM, msg), '_blank', 'noopener');
-    e.target.reset();
+    if (name.length < 2) return toast('Enter your name.', 'error');
+    if (!isEmail(email)) return toast('Enter a valid email address.', 'error');
+    if (message.length < 10) return toast('Please add a little more detail.', 'error');
+
+    await withBusy(e.target.querySelector('button[type="submit"]'), 'Sending…', async () => {
+      try {
+        await addDoc(col(COLLECTIONS.leads), {
+          type: 'contact',
+          name,
+          email,
+          subject,
+          message,
+          status: 'Pending',
+          createdAt: serverTimestamp(),
+        });
+      } catch (err) {
+        console.warn('Contact lead save failed:', err.code || err.message);
+        return toast('We could not save your enquiry. Please try again.', 'error');
+      }
+      storage.set('mbtech.lastContact', Date.now());
+      const msg = `*New Website Inquiry*\\nName: ${name}\\nEmail: ${email}\\nSubject: ${subject}\\nMessage: ${message}`;
+      track('generate_lead', { lead_type: 'contact_form', lead_subject: subject });
+      window.open(waLink(WHATSAPP_NUM, msg), '_blank', 'noopener');
+      e.target.reset();
+      toast('Message saved. Opening WhatsApp…');
+    });
   });
 }
 
