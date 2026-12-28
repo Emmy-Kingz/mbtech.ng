@@ -17,7 +17,8 @@
     "test:security": "firebase emulators:exec --project demo-mbtech-rules --only auth,firestore \"node scripts/firestore-rules-smoke.mjs\"",
     "test:a11y": "node scripts/accessibility-smoke.mjs",
     "check:seo": "node scripts/seo-smoke.mjs",
-    "check:performance": "node scripts/performance-budget.mjs"
+    "check:performance": "node scripts/performance-budget.mjs",
+    "test:payment-webhook": "node scripts/run-paystack-webhook-emulator.mjs"
   },
   "dependencies": {
     "firebase": "^13.5.1",
