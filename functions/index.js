@@ -1,5 +1,6 @@
 // Paystack webhook: the ONLY place an order can become "Paid".
-// UNTESTED SCAFFOLD - deploy to a staging project and run a Paystack TEST-mode payment first.
+// Emulator-tested staging scaffold. Do not treat payments as automatically verified until this
+// endpoint is deployed to a staging Firebase project and verified with a Paystack TEST-mode payment.
 //
 // Setup:
 //   firebase functions:secrets:set PAYSTACK_SECRET_KEY        (sk_live_... / sk_test_...)
