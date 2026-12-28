@@ -876,7 +876,20 @@
             </div>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-                <h2 class="text-3xl font-extrabold mb-8 text-slate-900">Blog & Updates</h2>
+                <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 mb-8">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-slate-900">Blog & Updates</h2>
+                        <p class="text-slate-500 mt-2">Guides, project stories, announcements and practical technology insights.</p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+                        <label class="sr-only" for="info-search">Search insights</label>
+                        <input id="info-search" type="search" placeholder="Search insights..." class="w-full sm:w-64 border border-slate-200 p-3 rounded-xl outline-none focus:ring-2 focus:ring-brand-orange">
+                        <label class="sr-only" for="info-category">Filter insights</label>
+                        <select id="info-category" class="w-full sm:w-48 border border-slate-200 p-3 rounded-xl outline-none focus:ring-2 focus:ring-brand-orange">
+                            <option value="All">All categories</option>
+                        </select>
+                    </div>
+                </div>
                 <div id="info-posts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-20"></div>
 
                 <div class="text-center mb-12 border-t border-slate-200 pt-16">
@@ -1157,7 +1170,20 @@
                 <form id="req-form" class="space-y-4">
                     <input type="text" id="req-name" required placeholder="Your Name" class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
                     <input type="tel" id="req-phone" required placeholder="WhatsApp Phone" class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
-                    <textarea id="req-desc" required rows="4" placeholder="Details of your request (product specs, assignment details, tutor subject)..." class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-brand-orange resize-none transition-shadow"></textarea>
+                    <select id="req-type" required class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <option value="general">General request</option>
+                        <option value="solar-new">New solar installation</option>
+                        <option value="solar-upgrade">Upgrade or repair an existing setup</option>
+                        <option value="solar-swap">Swap my old solar setup for a new one</option>
+                    </select>
+                    <div id="solar-swap-fields" class="hidden-safely space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                        <p class="text-xs font-bold text-amber-900">Tell us about the setup you want to replace. We will review it and recommend a suitable replacement.</p>
+                        <input type="text" id="req-solar-inverter" placeholder="Existing inverter brand and capacity (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-battery" placeholder="Battery type and approximate age (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-panels" placeholder="Number or wattage of existing panels (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-problem" placeholder="Main problem with the current setup (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                    </div>
+                    <textarea id="req-desc" required rows="4" placeholder="Tell us what you need, including appliances or goals..." class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-brand-orange resize-none transition-shadow"></textarea>
                     <button type="submit" class="w-full py-4 bg-brand-orange text-white font-bold rounded-xl shadow-md hover:bg-orange-600 transition-colors flex justify-center items-center gap-2">Send to WhatsApp <i data-lucide="send" class="w-4 h-4"></i></button>
                 </form>
             </div>

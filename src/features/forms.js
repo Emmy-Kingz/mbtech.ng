@@ -119,22 +119,51 @@ export function initForms() {
     toast('If that account exists, a reset link is on its way.');
   });
 
-  // ---- Quick request ----
+  // ---- Quick request / solar assessment ----
+  const requestType = $('req-type');
+  const solarSwapFields = $('solar-swap-fields');
+  requestType?.addEventListener('change', () => {
+    const isSolar = requestType.value.startsWith('solar-');
+    solarSwapFields?.classList.toggle('hidden-safely', requestType.value !== 'solar-swap');
+    $('req-desc').placeholder = isSolar
+      ? 'List the appliances, backup goals or solar needs you want us to assess...'
+      : 'Tell us what you need, including product specs, assignment details or tutor subject...';
+  });
+
   $('req-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = val('req-name'); const phone = normalizePhone(val('req-phone')); const desc = val('req-desc');
+    const typeLabels = {
+      general: 'General request',
+      'solar-new': 'New solar installation',
+      'solar-upgrade': 'Solar upgrade or repair',
+      'solar-swap': 'Solar swap: replace old setup',
+    };
+    const selectedType = requestType?.value || 'general';
     if (name.length < 2) return toast('Please enter your name.', 'error');
     if (!phone) return toast('Enter a valid Nigerian phone number.', 'error');
     if (desc.length < 10) return toast('Tell us a little more about what you need.', 'error');
+
+    const solarDetails = selectedType === 'solar-swap'
+      ? [
+          `Existing inverter: ${val('req-solar-inverter') || 'Not provided'}`,
+          `Battery: ${val('req-solar-battery') || 'Not provided'}`,
+          `Panels: ${val('req-solar-panels') || 'Not provided'}`,
+          `Current problem: ${val('req-solar-problem') || 'Not provided'}`,
+        ].join('; ')
+      : '';
+    const opportunity = [typeLabels[selectedType] || 'General request', desc, solarDetails].filter(Boolean).join(' | ');
+
     await withBusy(e.target.querySelector('button[type="submit"]'), 'Sending…', async () => {
       try {
-        await addDoc(col(COLLECTIONS.leads), { type: 'request', name, phone, opportunity: desc, status: 'Pending', createdAt: serverTimestamp() });
+        await addDoc(col(COLLECTIONS.leads), { type: 'request', name, phone, opportunity, status: 'Pending', createdAt: serverTimestamp() });
       } catch (err) { console.warn('Lead save failed:', err.code || err.message); }
-      track('generate_lead', { lead_type: 'request' });
+      track('generate_lead', { lead_type: selectedType === 'solar-swap' ? 'solar_swap' : 'request' });
       e.target.reset();
+      solarSwapFields?.classList.add('hidden-safely');
       closeModal('requestModal');
       toast('Request logged! Opening WhatsApp…');
-      window.location.href = waLink(WHATSAPP_NUM, `Hello! Request from ${name} (${phone}):\n${desc}`);
+      window.location.href = waLink(WHATSAPP_NUM, `Hello! ${typeLabels[selectedType] || 'Request'} from ${name} (${phone}):\n${opportunity}`);
     });
   });
 
