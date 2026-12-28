@@ -116,8 +116,9 @@ async function main() {
   const paidReference = 'MB-EMUL001';
   await writeDocument(`${orderCollection}/${paidReference}`, encodeOrder(paidReference));
   const paidResponse = await sendWebhook(charge(paidReference));
-  assert.equal(paidResponse.status, 200, await paidResponse.text());
-  assert.equal(await paidResponse.text(), 'OK');
+  const paidBody = await paidResponse.text();
+  assert.equal(paidResponse.status, 200, paidBody);
+  assert.equal(paidBody, 'OK');
 
   let fields = await readDocument(`${orderCollection}/${paidReference}`);
   assert.equal(fields.status?.stringValue, 'Paid');
@@ -142,8 +143,9 @@ async function main() {
   const mismatchReference = 'MB-EMUL003';
   await writeDocument(`${orderCollection}/${mismatchReference}`, encodeOrder(mismatchReference));
   const mismatchResponse = await sendWebhook(charge(mismatchReference, { amount: 249999 }));
-  assert.equal(mismatchResponse.status, 200, await mismatchResponse.text());
-  assert.equal(await mismatchResponse.text(), 'OK');
+  const mismatchBody = await mismatchResponse.text();
+  assert.equal(mismatchResponse.status, 200, mismatchBody);
+  assert.equal(mismatchBody, 'OK');
   fields = await readDocument(`${orderCollection}/${mismatchReference}`);
   assert.equal(fields.status?.stringValue, 'Payment Mismatch');
   assert.equal(fields.paymentStatus?.stringValue, 'Review');
@@ -153,8 +155,9 @@ async function main() {
   const currencyReference = 'MB-EMUL004';
   await writeDocument(`${orderCollection}/${currencyReference}`, encodeOrder(currencyReference));
   const currencyResponse = await sendWebhook(charge(currencyReference, { currency: 'USD' }));
-  assert.equal(currencyResponse.status, 200, await currencyResponse.text());
-  await currencyResponse.text();
+  const currencyBody = await currencyResponse.text();
+  assert.equal(currencyResponse.status, 200, currencyBody);
+  assert.equal(currencyBody, 'OK');
   fields = await readDocument(`${orderCollection}/${currencyReference}`);
   assert.equal(fields.status?.stringValue, 'Payment Mismatch');
   console.log('PASS non-NGN charges cannot mark an order as Paid');
