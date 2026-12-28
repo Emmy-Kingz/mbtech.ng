@@ -18,19 +18,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-          fetch-depth: 1
+      - name: Download health checker without a Git checkout
         env:
-          GIT_CONFIG_COUNT: 1
-          GIT_CONFIG_KEY_0: protocol.version
-          GIT_CONFIG_VALUE_0: 1
-          GIT_DEFAULT_HASH: sha256
+          HEALTHCHECK_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          curl --fail --silent --show-error --location \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${HEALTHCHECK_SHA}/scripts/site-healthcheck.mjs" \
+            --output "${RUNNER_TEMP}/site-healthcheck.mjs"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Check production endpoints
-        run: node scripts/site-healthcheck.mjs
+        run: node "${RUNNER_TEMP}/site-healthcheck.mjs"
         env:
           SITE_URL: https://mbtech.com.ng
