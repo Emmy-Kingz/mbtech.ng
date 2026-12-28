@@ -69,11 +69,16 @@
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="apple-touch-icon" href="/logo.png">
     <script>
+      // Do not assume an embedded/social browser is slow just because of its
+      // user-agent. Keep full mobile features unless the user opts into Lite
+      // Mode or the browser explicitly signals a constrained connection.
       (function () {
-        var ua = navigator.userAgent || '';
-        var lite = new URLSearchParams(location.search).get('lite') === '1'
-          || /(FBAN|FBAV|FBIOS|Instagram|Messenger|Musical_ly|TikTok|Bytedance|Line\/|LinkedInApp|Snapchat|Pinterest)/i.test(ua)
-          || !!(navigator.connection && (navigator.connection.saveData || /^(slow-2g|2g)$/.test(navigator.connection.effectiveType || '')));
+        var mode = new URLSearchParams(location.search).get('lite');
+        var connection = navigator.connection;
+        var lite = mode === '1'
+          || (mode !== '0' && !!(connection && (
+            connection.saveData || /^(slow-2g|2g)$/.test(connection.effectiveType || '')
+          )));
         if (lite) {
           document.documentElement.classList.add('lite-mode');
           document.documentElement.dataset.browserMode = 'lite';
