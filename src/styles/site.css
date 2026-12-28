@@ -385,11 +385,11 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
     font-size: 1rem;
   }
 
-  #navbar .md\\:hidden {
+  #navbar > div > [class~="md:hidden"] {
     gap: 6px;
   }
 
-  #navbar .md\\:hidden .theme-toggle {
+  #navbar > div > [class~="md:hidden"] .theme-toggle {
     padding: 6px;
   }
 
