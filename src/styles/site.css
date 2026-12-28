@@ -455,3 +455,11 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
     max-width: calc(100% - 148px);
   }
 }
+
+
+@media (max-width: 359px) {
+  #mobile-menu {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
