@@ -10,7 +10,7 @@ import { load } from './features/catalog.js';
 import { handleRoute } from './features/router.js';
 import { initActions } from './features/actions.js';
 import { initForms, setAuthMode } from './features/forms.js';
-import { Assistant } from './features/assistant.js';
+import { ensureAssistant } from './features/assistant-loader.js';
 import { initPwaExperience } from './features/pwa.js';
 import { initProfile, loadProfile } from './features/profile.js';
 import { isAdminUser } from './lib/adminAuth.js';
@@ -100,7 +100,7 @@ function initCounters() {
 }
 
 // ---- Boot ----
-if (!liteMode) window.mbtechBot = new Assistant();
+if (!liteMode) idle(() => { void ensureAssistant(); });
 initActions();
 initForms();
 initProfile();
