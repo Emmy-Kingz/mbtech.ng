@@ -851,7 +851,7 @@ const appId = APP_ID;
                                     {filteredEvents.map(event => (
                                         <div key={event.id} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden flex flex-col group hover:shadow-xl transition-all">
                                             <div className="h-48 bg-slate-900 relative overflow-hidden">
-                                                <img src={event.image || 'https://placehold.co/600x400?text=Event'} className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500" />
+                                                <img src={event.image || 'https://placehold.co/600x400?text=Event'} alt={event.title ? `Event cover: ${event.title}` : 'Event cover'} className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500" />
                                                 <div className={"absolute top-4 right-4 px-3 py-1.5 rounded-lg text-[10px] uppercase tracking-widest font-extrabold shadow-sm " + (event.status === 'Active' ? 'bg-white/90 backdrop-blur text-brand-dark' : event.status === 'Cancelled' ? 'bg-red-600 text-white' : 'bg-slate-800 text-white')}>
                                                     {event.status || 'Active'}
                                                 </div>

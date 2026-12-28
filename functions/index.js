@@ -5,7 +5,7 @@
 //   firebase functions:secrets:set PAYSTACK_SECRET_KEY        (sk_live_... / sk_test_...)
 //   firebase deploy --only functions
 //   Paystack Dashboard > Settings > API Keys & Webhooks > Webhook URL = <deployed paystackWebhook URL>
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { verifyPaystackSignature, evaluatePaystackCharge } from './payment-core.js';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { initializeApp } from 'firebase-admin/app';
@@ -36,9 +36,9 @@ export const paystackWebhook = onRequest({ secrets: [PAYSTACK_SECRET_KEY], cors:
 
     const sig = String(req.get('x-paystack-signature') || '');
     const rawBody = Buffer.isBuffer(req.rawBody) ? req.rawBody : Buffer.from(JSON.stringify(req.body || {}));
-    const expected = createHmac('sha512', PAYSTACK_SECRET_KEY.value()).update(rawBody).digest('hex');
-    const a = Buffer.from(sig, 'utf8'); const b = Buffer.from(expected, 'utf8');
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return res.status(401).send('Bad signature');
+    if (!verifyPaystackSignature(rawBody, sig, PAYSTACK_SECRET_KEY.value())) {
+      return res.status(401).send('Bad signature');
+    }
 
     const { event, data } = req.body || {};
     if (event !== 'charge.success' || data?.status !== 'success') return res.status(200).send('Ignored');
@@ -51,20 +51,12 @@ export const paystackWebhook = onRequest({ secrets: [PAYSTACK_SECRET_KEY], cors:
     const order = snap.data();
     if (order.status === 'Paid') return res.status(200).send('Already processed');
 
-    const paid = Number(data.amount) / 100;
     const want = await expectedTotal(Array.isArray(order.items) ? order.items : []);
-    const ok = order.paymentMethod === 'paystack'
-      && order.transactionRef === ref
-      && data.currency === 'NGN'
-      && want !== null
-      && paid === want
-      && Number(order.totalAmount) === want
-      && Number.isSafeInteger(data.amount)
-      && data.amount === Math.round(want * 100);
+    const decision = evaluatePaystackCharge(order, data, want);
 
-    await orderRef.update(ok
-      ? { status: 'Paid', paymentStatus: 'Paid', paidAmount: paid, paidAt: FieldValue.serverTimestamp(), paystackId: data.id }
-      : { status: 'Payment Mismatch', paymentStatus: 'Review', paidAmount: paid, expectedAmount: want, paystackId: data.id });
+    await orderRef.update(decision.approved
+      ? { status: 'Paid', paymentStatus: 'Paid', paidAmount: decision.paidAmount, paidAt: FieldValue.serverTimestamp(), paystackId: data.id }
+      : { status: 'Payment Mismatch', paymentStatus: 'Review', paidAmount: decision.paidAmount, expectedAmount: decision.expectedAmount, paystackId: data.id });
     return res.status(200).send('OK');
   } catch (error) {
     console.error('Paystack webhook processing failed', error);

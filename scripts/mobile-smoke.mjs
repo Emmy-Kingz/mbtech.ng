@@ -78,6 +78,13 @@ async function runEngine(engineName, browserType) {
           reducedMotion: 'reduce',
         });
         const page = await context.newPage();
+        // Keep browser smoke tests offline from production Firebase/Paystack services.
+        await page.route('**/*', (route) => {
+          const url = route.request().url();
+          if (/^https:\/\/(?:firestore|identitytoolkit|securetoken|firebaseinstallations|firebasestorage)\.googleapis\.com\//.test(url)
+            || /^https:\/\/js\.paystack\.co\//.test(url)) return route.abort();
+          return route.continue();
+        });
         const pageErrors = [];
         page.on('pageerror', (error) => pageErrors.push(error.message));
 

@@ -115,7 +115,7 @@ const appId = APP_ID;
                                     {(order.items || []).map((item, idx) => (
                                         <div key={idx} className="flex justify-between items-center p-4 border border-slate-100 rounded-xl bg-white shadow-sm">
                                             <div className="flex items-center gap-4">
-                                                <div className="w-12 h-12 bg-slate-100 rounded-lg overflow-hidden shrink-0"><img src={productImageUrl(item.image, item.category)} className="w-full h-full object-cover" onError={(e)=>{e.currentTarget.onerror=null; e.currentTarget.src=categoryFallbackImage(item.category)}}/></div>
+                                                <div className="w-12 h-12 bg-slate-100 rounded-lg overflow-hidden shrink-0"><img src={productImageUrl(item.image, item.category)} alt={item.name || 'Product image'} className="w-full h-full object-cover" onError={(e)=>{e.currentTarget.onerror=null; e.currentTarget.src=categoryFallbackImage(item.category)}}/></div>
                                                 <div><p className="font-bold text-slate-800 line-clamp-1">{item.name || item.title}</p><p className="text-sm text-slate-500">Qty: {item.qty || 1}</p></div>
                                             </div>
                                             <p className="font-extrabold text-brand-dark">₦{((item.price || 0) * (item.qty || 1)).toLocaleString()}</p>

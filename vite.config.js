@@ -41,6 +41,7 @@ export default defineConfig({
   ],
   build: {
     target: 'es2020',
+    manifest: true,
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),

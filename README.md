@@ -154,6 +154,32 @@ VITE_SITE_URL=
 
 Firebase web API keys and measurement IDs are public identifiers. Do not place service-account credentials or Paystack secret keys in `VITE_*` variables or source files.
 
+## Free Quality Checks
+
+The repository includes local and GitHub Actions checks for release safety. They use existing project dependencies, Playwright browsers, and the Firebase Auth/Firestore emulators; they do not contact production Firebase for security tests or create Paystack transactions.
+
+```bash
+npm ci
+npm run lint
+npm test
+npm run test:payments
+npm run test:security
+npm run build
+npm run check:seo
+npm run check:performance
+npm run test:a11y
+npm run test:mobile
+```
+
+- `test:security` runs against the local Firebase emulators using the non-production `demo-mbtech-rules` project ID.
+- `test:payments` verifies webhook signatures and payment decisions against local fixtures only; no payment provider is called.
+- `test:a11y` and `test:mobile` use a local Vite preview. Browser tests block Firebase and Paystack network requests.
+- `check:performance` enforces a static-JavaScript budget and checks that the assistant stays out of the initial page bundle.
+- `check:seo` inspects built HTML, structured data, robots.txt, sitemap.xml and the Pages custom-domain file.
+- GitHub Actions checks these items before Pages deployment. A separate workflow checks the live public routes after a successful deployment and on a daily schedule.
+
+These checks intentionally avoid production writes and paid monitoring services. Keep any real Paystack test-mode transactions and staging Firebase projects as separate, explicitly configured manual release steps.
+
 ## Commands
 
 ```bash

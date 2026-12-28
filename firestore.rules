@@ -78,7 +78,7 @@ service cloud.firestore {
       // ---------- leads (talent pool, quick requests): create-only for the public ----------
       match /mbtech_connect_leads/{id} {
         allow create: if true
-          && onlyKeys(['type','name','email','phone','status','skill','opportunity','createdAt'])
+          && onlyKeys(['type','name','email','phone','subject','message','status','skill','opportunity','createdAt'])
           && request.resource.data.type in ['request','talent','contact']
           && str(request.resource.data.name, 2, 100)
           && (request.resource.data.type == 'contact'
@@ -92,7 +92,7 @@ service cloud.firestore {
               && (!('email' in request.resource.data) || str(request.resource.data.email, 5, 254))
               && (!('opportunity' in request.resource.data) || str(request.resource.data.opportunity, 0, 2000))
               && (!('skill' in request.resource.data) || str(request.resource.data.skill, 0, 120)))
-          && request.resource.data.createdAt == request.time;          && request.resource.data.createdAt == request.time;
+          && request.resource.data.createdAt == request.time;
         allow read, update, delete: if isAdmin();
       }
 

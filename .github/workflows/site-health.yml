@@ -1,0 +1,31 @@
+name: Site Health
+
+on:
+  workflow_run:
+    workflows: ["Build & Deploy to GitHub Pages"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "17 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check production endpoints
+        run: node scripts/site-healthcheck.mjs
+        env:
+          SITE_URL: https://mbtech.com.ng

@@ -10,6 +10,7 @@ import { esc, waLink } from '../lib/utils.js';
 import { toggleTheme } from './pwa.js';
 import { openProfileOverlay } from './profile.js';
 import { track } from '../lib/consent.js';
+import { ensureAssistant } from './assistant-loader.js';
 
 const $ = (id) => document.getElementById(id);
 const DETAIL_MODALS = new Set(['storeModal', 'courseModal', 'readModal']);
@@ -56,7 +57,10 @@ const handlers = {
   'scroll-to': (el) => $(el.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
   logout: () => logout(),
   'toggle-auth-mode': () => setAuthMode(!getState().authLoginMode),
-  'toggle-bot': () => window.mbtechBot.toggle(),
+  'toggle-bot': () => {
+    if (window.mbtechBot) window.mbtechBot.toggle();
+    else void ensureAssistant().then((bot) => bot?.toggle());
+  },
   'confirm-whatsapp': (el) => {
     const service = el.dataset.service || 'this service';
     if (!window.confirm(`Open WhatsApp to request a quote for ${service}?`)) return;
@@ -129,18 +133,21 @@ export function initActions() {
   // Chat
   $('chat-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!window.mbtechBot) return;
     const v = $('chat-input').value.trim();
     if (!v) return;
-    window.mbtechBot.trigger(v);
-    $('chat-input').value = '';
+    void ensureAssistant().then((bot) => {
+      if (!bot) return;
+      bot.trigger(v);
+      $('chat-input').value = '';
+    });
   });
   $('chat-quick').addEventListener('click', (e) => {
-    if (!window.mbtechBot) return;
     const q = e.target.closest('[data-bot-quick]')?.dataset.botQuick;
-    if (q) window.mbtechBot.trigger(q);
+    if (q) void ensureAssistant().then((bot) => bot?.trigger(q));
   });
-  document.querySelector('[data-bot-clear]')?.addEventListener('click', () => window.mbtechBot?.clearHistory());
+  document.querySelector('[data-bot-clear]')?.addEventListener('click', () => {
+    void ensureAssistant().then((bot) => bot?.clearHistory());
+  });
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-bot-sales-google]')) {
       setAuthMode(true);
@@ -148,7 +155,7 @@ export function initActions() {
       return;
     }
     if (e.target.closest('[data-bot-sales-submit]')) {
-      window.mbtechBot?.submitSales();
+      void ensureAssistant().then((bot) => bot?.submitSales());
     }
   });
 }
