@@ -1157,7 +1157,20 @@
                 <form id="req-form" class="space-y-4">
                     <input type="text" id="req-name" required placeholder="Your Name" class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
                     <input type="tel" id="req-phone" required placeholder="WhatsApp Phone" class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
-                    <textarea id="req-desc" required rows="4" placeholder="Details of your request (product specs, assignment details, tutor subject)..." class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-brand-orange resize-none transition-shadow"></textarea>
+                    <select id="req-type" required class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <option value="general">General request</option>
+                        <option value="solar-new">New solar installation</option>
+                        <option value="solar-upgrade">Upgrade or repair an existing setup</option>
+                        <option value="solar-swap">Swap my old solar setup for a new one</option>
+                    </select>
+                    <div id="solar-swap-fields" class="hidden-safely space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                        <p class="text-xs font-bold text-amber-900">Tell us about the setup you want to replace. We will review it and recommend a suitable replacement.</p>
+                        <input type="text" id="req-solar-inverter" placeholder="Existing inverter brand and capacity (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-battery" placeholder="Battery type and approximate age (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-panels" placeholder="Number or wattage of existing panels (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-problem" placeholder="Main problem with the current setup (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                    </div>
+                    <textarea id="req-desc" required rows="4" placeholder="Tell us what you need, including appliances or goals..." class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-brand-orange resize-none transition-shadow"></textarea>
                     <button type="submit" class="w-full py-4 bg-brand-orange text-white font-bold rounded-xl shadow-md hover:bg-orange-600 transition-colors flex justify-center items-center gap-2">Send to WhatsApp <i data-lucide="send" class="w-4 h-4"></i></button>
                 </form>
             </div>
