@@ -212,7 +212,6 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
 
 /* Keep animated content visible when Lite Mode disables its animation. */
 .lite-mode .fade-in-up {
-  display: block;
   opacity: 1 !important;
   transform: none !important;
 }
