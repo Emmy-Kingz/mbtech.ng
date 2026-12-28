@@ -24,3 +24,6 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Install Chrome and WebKit test browsers
+        run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:mobile
