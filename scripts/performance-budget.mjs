@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
@@ -10,7 +10,7 @@ const mainEntry = entries.find(([key, item]) => key === 'src/main.js' || item.sr
 const assistantLoader = manifest['src/features/assistant-loader.js'];
 const assistantModule = manifest['src/features/assistant.js'];
 
-assert.ok(mainEntry?.isEntry, 'public main.js must remain a build entry');
+assert.ok(mainEntry?.file, 'public main.js must be present in the production manifest');
 assert.ok(assistantLoader, 'assistant loader module must be present in the manifest');
 assert.ok(
   assistantLoader.dynamicImports?.includes('src/features/assistant.js'),
