@@ -8,9 +8,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Check out the source branch rather than GitHub's synthetic PR merge ref.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 1
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: protocol.version
+          GIT_CONFIG_VALUE_0: 1
+          GIT_DEFAULT_HASH: sha256
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Install Chrome and WebKit test browsers
+        run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:mobile

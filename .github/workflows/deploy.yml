@@ -49,9 +49,17 @@ jobs:
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
           VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.VITE_GOOGLE_SITE_VERIFICATION }}
           VITE_BING_SITE_VERIFICATION: ${{ vars.VITE_BING_SITE_VERIFICATION }}
+      - name: Install Chrome and WebKit test browsers
+        run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:mobile
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-site-dist
+          path: dist
+          retention-days: 1
 
   deploy:
     needs: build
@@ -62,3 +70,40 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  publish-gh-pages:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: gh-pages
+          fetch-depth: 0
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: protocol.version
+          GIT_CONFIG_VALUE_0: 1
+          GIT_DEFAULT_HASH: sha256
+      - uses: actions/download-artifact@v4
+        with:
+          name: static-site-dist
+          path: dist
+      - name: Publish production files to gh-pages
+        env:
+          DEPLOYED_COMMIT: ${{ github.sha }}
+        run: |
+          rsync -a --delete --exclude='.git' dist/ gh-pages/
+          touch gh-pages/.nojekyll
+          cd gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          if git diff --cached --quiet; then
+            echo "gh-pages already matches the production build."
+            exit 0
+          fi
+          git commit -m "Deploy ${DEPLOYED_COMMIT} to gh-pages"
+          git push origin HEAD:gh-pages

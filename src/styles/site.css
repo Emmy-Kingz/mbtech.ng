@@ -208,8 +208,13 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
 .lite-mode .fab-pulse,
 .lite-mode .bot-fab,
 .lite-mode #chat-window,
-.lite-mode #chat-backdrop,
-.lite-mode .fade-in-up { display: none !important; }
+.lite-mode #chat-backdrop { display: none !important; }
+
+/* Keep animated content visible when Lite Mode disables its animation. */
+.lite-mode .fade-in-up {
+  opacity: 1 !important;
+  transform: none !important;
+}
 .lite-mode img { image-rendering: auto; }
 .lite-mode .bg-gradient-brand,
 .lite-mode .text-gradient,
@@ -250,4 +255,154 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
   #view-home .grid.md\:grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #view-home .py-24 { padding-top: 56px; padding-bottom: 56px; }
   #view-home form input, #view-home form select, #view-home form textarea { min-height: 48px; }
+}
+
+
+/* Mobile browser hardening: Chrome/Chromium and iOS Safari/WebKit. */
+@media (max-width: 767px) {
+  html {
+    overflow-x: hidden;
+    overflow-x: clip;
+    scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px));
+  }
+
+  body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 320px;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* Account for the iPhone status-bar/sensor area in standalone Safari. */
+  #navbar {
+    height: calc(64px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  #mobile-menu {
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    max-height: calc(100vh - 64px - env(safe-area-inset-top, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  @supports (height: 100dvh) {
+    #mobile-menu {
+      max-height: calc(100dvh - 64px - env(safe-area-inset-top, 0px));
+    }
+  }
+
+  #app-root {
+    min-width: 0;
+    padding-top: calc(64px + env(safe-area-inset-top, 0px));
+  }
+
+  #view-home,
+  #view-home > div,
+  #view-home .max-w-7xl,
+  footer,
+  footer > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .service-card {
+    min-height: 0;
+  }
+
+  .service-card h3 {
+    min-height: 0;
+  }
+
+  #home-store-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #home-store-grid > *,
+  #home-store-grid > button > div:last-child {
+    min-width: 0;
+  }
+
+  #home-store-grid > button > div:last-child > div:last-child {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  #home-store-grid > button > div:last-child > div:last-child > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #view-home h1 {
+    font-size: clamp(2rem, 10vw, 3.25rem);
+    line-height: 1.08;
+    overflow-wrap: break-word;
+  }
+
+  footer {
+    overflow-wrap: anywhere;
+  }
+
+  footer .flex.gap-3 {
+    flex-wrap: wrap;
+  }
+
+  .modal-overlay .modal-content {
+    max-height: calc(92vh - env(safe-area-inset-bottom, 0px));
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  @supports (height: 100dvh) {
+    .modal-overlay .modal-content {
+      max-height: calc(92dvh - env(safe-area-inset-bottom, 0px));
+    }
+  }
+}
+
+/* Small-phone header: retain profile/cart controls without squeezing the logo. */
+@media (max-width: 359px) {
+  #navbar > div {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  #navbar > div > a {
+    gap: 6px;
+  }
+
+  #navbar > div > a img {
+    width: 36px;
+    height: 36px;
+  }
+
+  #navbar > div > a h1 {
+    font-size: 1rem;
+  }
+
+  #navbar > div > [class~="md:hidden"] {
+    gap: 6px;
+  }
+
+  #navbar > div > [class~="md:hidden"] .theme-toggle {
+    padding: 6px;
+  }
+
+  #navbar #mobile-profile-bubble {
+    width: 32px;
+    height: 32px;
+  }
+
+  #navbar #mobile-cart-badge {
+    width: 28px;
+    height: 28px;
+  }
+
+  #navbar [aria-controls="mobile-menu"] {
+    padding: 6px;
+  }
 }
