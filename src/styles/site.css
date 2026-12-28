@@ -406,3 +406,31 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
     padding: 6px;
   }
 }
+
+
+/* Prevent crowded authenticated controls from exceeding 320px phone widths. */
+@media (max-width: 359px) {
+  #navbar > div > a {
+    min-width: 0;
+    flex-shrink: 1;
+    gap: 4px;
+  }
+
+  #navbar > div > a h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .875rem;
+  }
+
+  #navbar > div > [class~="md:hidden"] {
+    flex-shrink: 0;
+    gap: 2px;
+  }
+
+  #navbar > div > [class~="md:hidden"] .theme-toggle,
+  #navbar [aria-controls="mobile-menu"] {
+    padding: 4px;
+  }
+}
