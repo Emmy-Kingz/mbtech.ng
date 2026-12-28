@@ -28,9 +28,25 @@ function openDetail(name, id) {
   else if (name === 'info') showUpdate(id);
 }
 
-/** Hash routes: #store, #store/<productId> (shareable deep link), #courses/<id>, #info/<id>. */
+const PATH_VIEWS = new Set(['home', 'courses', 'store', 'connect', 'info', 'profile']);
+
+function readRoute() {
+  const pathParts = location.pathname.replace(/^\\/+|\\/+$/g, '').split('/').filter(Boolean);
+  if (pathParts.length && PATH_VIEWS.has(pathParts[0])) return { view: pathParts[0], id: pathParts[1] };
+  const hashParts = (location.hash || '#home').slice(1).split('/');
+  return { view: hashParts[0] || 'home', id: hashParts[1] };
+}
+
+/** Clean routes (/store/, /courses/, /info/) remain compatible with legacy hash links. */
 export function handleRoute() {
-  const [view = 'home', id] = (location.hash || '#home').slice(1).split('/');
+  const legacy = (location.hash || '').slice(1).split('/');
+  const route = readRoute();
+  const view = route.view || 'home';
+  const id = route.id;
+  if (PATH_VIEWS.has(legacy[0]) && !location.pathname.replace(/^\\/+|\\/+$/g, '')) {
+    const clean = legacy[0] === 'home' ? '/' : '/' + legacy[0] + (legacy[1] ? '/' + legacy[1] : '/') ;
+    history.replaceState(null, '', clean);
+  }
   const name = document.getElementById('view-' + view) ? view : 'home';
   window.mbtechBot?.observe('page', name);
   if (id) window.mbtechBot?.observe(name === 'store' ? 'product' : name === 'courses' ? 'course' : name === 'info' ? 'article' : 'detail', id);
@@ -40,11 +56,11 @@ export function handleRoute() {
   document.querySelector('meta[name="description"]')?.setAttribute('content', DESCRIPTIONS[name] || DESCRIPTIONS.home);
   document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title);
   document.querySelector('meta[property="og:description"]')?.setAttribute('content', DESCRIPTIONS[name] || DESCRIPTIONS.home);
-  document.querySelector('meta[property="og:url"]')?.setAttribute('content', `${location.origin}/${location.hash || ''}`);
+  document.querySelector('meta[property="og:url"]')?.setAttribute('content', `${location.origin}${location.pathname}`);
   document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', document.title);
   document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', DESCRIPTIONS[name] || DESCRIPTIONS.home);
   const canonical = document.querySelector('link[rel="canonical"]');
-  if (canonical) canonical.href = `${location.origin}/`;
+  if (canonical) canonical.href = `${location.origin}${location.pathname}`;
   (NEEDS[name] || []).forEach(load);
   if (name === 'profile') loadProfile();
 
@@ -66,7 +82,7 @@ export function handleRoute() {
   } else if (!id) {
     window.scrollTo(0, 0);
   }
-  track('page_view', { page_title: document.title, page_path: location.hash || '#home' });
+  track('page_view', { page_title: document.title, page_path: location.pathname + (location.hash || '') });
 
   // Deep link -> open the matching detail once its data has arrived.
   if (id && (name === 'store' || name === 'courses' || name === 'info')) pendingDetail = { name, id };
@@ -89,5 +105,5 @@ subscribe(tryOpenPending);
 export function closeDetail(modalId) {
   closeModal(modalId);
   const [view, id] = (location.hash || '').slice(1).split('/');
-  if (id) history.replaceState(null, '', '#' + view);
+  if (id) history.replaceState(null, '', '/' + view + '/');
 }
