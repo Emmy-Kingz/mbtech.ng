@@ -88,10 +88,10 @@
       })();
     </script>
     <link rel="preconnect" href="https://js.paystack.co" crossorigin>
-  <script type="module" crossorigin src="/assets/main-D1PFCCKO.js"></script>
+  <script type="module" crossorigin src="/assets/main-Bce-zGWo.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/firebase-B8gxQwds.js">
   <link rel="modulepreload" crossorigin href="/assets/adminAuth-C_NZggED.js">
-  <link rel="stylesheet" crossorigin href="/assets/main-BYnqBLoz.css">
+  <link rel="stylesheet" crossorigin href="/assets/main-IN0QFc7r.css">
 <link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
     <a href="#app-root" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-brand-blue focus:font-bold focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg">Skip to content</a>
@@ -495,14 +495,14 @@
                     </div>
                     <form id="contactForm" class="bg-slate-50 p-8 rounded-[2rem] shadow-sm border border-slate-100 space-y-4">
                         <input type="text" name="honeypot" class="opacity-0 absolute top-0 left-0 w-0 h-0 -z-10" tabindex="-1" autocomplete="off">
-                        <input type="text" name="name" required placeholder="Your Name" class="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:border-brand-blue transition-colors shadow-sm">
-                        <input type="email" name="email" required placeholder="Your Email" class="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:border-brand-blue transition-colors shadow-sm">
-                        <select name="subject" class="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:border-brand-blue text-slate-500 shadow-sm">
+                        <input type="text" name="name" aria-label="Your Name" required placeholder="Your Name" class="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:border-brand-blue transition-colors shadow-sm">
+                        <input type="email" name="email" aria-label="Your Email" required placeholder="Your Email" class="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:border-brand-blue transition-colors shadow-sm">
+                        <select name="subject" aria-label="Enquiry subject" class="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:border-brand-blue text-slate-500 shadow-sm">
                             <option>General Inquiry</option>
                             <option>Business Partnership</option>
                             <option>Store/Product Support</option>
                         </select>
-                        <textarea name="message" rows="4" required placeholder="How can we help you?" class="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:border-brand-blue transition-colors shadow-sm resize-none"></textarea>
+                        <textarea name="message" aria-label="Your message" rows="4" required placeholder="How can we help you?" class="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:border-brand-blue transition-colors shadow-sm resize-none"></textarea>
                         <button type="submit" class="w-full bg-gradient-brand text-white py-4 rounded-xl font-bold hover:shadow-lg transition-all active:scale-[0.98]">Send Message</button>
                     </form>
                 </div>
@@ -558,7 +558,7 @@
                 <div class="relative max-w-xl mx-auto mb-8">
                     <label for="course-search" class="sr-only">Search courses</label>
                     <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
-                    <input id="course-search" type="search" autocomplete="off" placeholder="Search courses, e.g. frontend, UI/UX, data…" class="w-full pl-11 pr-4 py-3 rounded-full border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue/30 focus:border-brand-blue">
+                    <input id="course-search" type="search" aria-label="Search courses" autocomplete="off" placeholder="Search courses, e.g. frontend, UI/UX, data…" class="w-full pl-11 pr-4 py-3 rounded-full border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue/30 focus:border-brand-blue">
                 </div>
                 <div id="courses-filters" role="group" aria-label="Course categories" class="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2 sm:gap-4 justify-start md:justify-center mb-12 pb-2"></div>
                 <div id="courses-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"></div>
@@ -614,7 +614,7 @@
                     <div class="relative flex-1">
                         <label for="store-search" class="sr-only">Search products</label>
                         <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
-                        <input id="store-search" type="search" autocomplete="off" placeholder="Search iPhones, solar, services…" class="w-full pl-11 pr-4 py-3 rounded-full border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-green/30 focus:border-brand-green">
+                        <input id="store-search" type="search" aria-label="Search store products" autocomplete="off" placeholder="Search iPhones, solar, services…" class="w-full pl-11 pr-4 py-3 rounded-full border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-green/30 focus:border-brand-green">
                     </div>
                     <label for="store-sort" class="sr-only">Sort products</label>
                     <select id="store-sort" class="px-5 py-3 rounded-full border border-slate-200 bg-white text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-green/30">
@@ -717,24 +717,24 @@
                                 <input type="hidden" id="tf-opportunity" value="General Talent Pool">
 
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Full Name</label>
-                                    <input type="text" id="tf-name" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow" placeholder="e.g. John Doe">
+                                    <label for="tf-name" class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Full Name</label>
+                                    <input type="text" id="tf-name" aria-label="Full Name" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow" placeholder="e.g. John Doe">
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                     <div>
-                                        <label class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Email Address</label>
-                                        <input type="email" id="tf-email" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow" placeholder="john@example.com">
+                                        <label for="tf-email" class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Email Address</label>
+                                        <input type="email" id="tf-email" aria-label="Email Address" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow" placeholder="john@example.com">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Phone Number</label>
-                                        <input type="tel" id="tf-phone" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow" placeholder="08012345678">
+                                        <label for="tf-phone" class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Phone Number</label>
+                                        <input type="tel" id="tf-phone" aria-label="Phone Number" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow" placeholder="08012345678">
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Current Status</label>
-                                    <select id="tf-status" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow text-slate-700 appearance-none">
+                                    <label for="tf-status" class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Current Status</label>
+                                    <select id="tf-status" aria-label="Current status" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow text-slate-700 appearance-none">
                                         <option value="" disabled selected>Select your current status</option>
                                         <option value="Student">Student (Undergraduate)</option>
                                         <option value="NYSC">NYSC Member (Corper)</option>
@@ -745,8 +745,8 @@
                                 </div>
 
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Tech Skill Category</label>
-                                    <select id="tf-skill" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow text-slate-700 appearance-none mb-2">
+                                    <label for="tf-skill" class="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Tech Skill Category</label>
+                                    <select id="tf-skill" aria-label="Tech skill category" required class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow text-slate-700 appearance-none mb-2">
                                         <option value="" disabled selected>Select your primary skill</option>
                                         <optgroup label="Design">
                                             <option>UI/UX Design</option>
@@ -766,7 +766,7 @@
                                         </optgroup>
                                         <option value="Other">Other (Specify)</option>
                                     </select>
-                                    <input type="text" id="tf-custom-skill" placeholder="Enter your skill here..." class="hidden-safely w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow">
+                                    <input type="text" id="tf-custom-skill" aria-label="Other tech skill" placeholder="Enter your skill here..." class="hidden-safely w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-base focus:ring-2 focus:ring-brand-blue outline-none transition-shadow">
                                 </div>
 
                                 <button type="submit" class="w-full py-4 bg-brand-blue text-white font-bold rounded-xl shadow-lg hover:bg-brand-blueHover transition-all flex justify-center items-center gap-2 text-lg">
@@ -838,19 +838,19 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <label class="block">
                             <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Full Name</span>
-                            <input id="profile-name" type="text" required minlength="2" maxlength="100" autocomplete="name" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
+                            <input id="profile-name" type="text" aria-label="Profile full name" required minlength="2" maxlength="100" autocomplete="name" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
                         </label>
                         <label class="block">
                             <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Email Address</span>
-                            <input id="profile-email" type="email" readonly autocomplete="email" class="w-full border border-slate-200 bg-slate-100 p-3.5 rounded-xl text-sm text-slate-500 outline-none cursor-not-allowed">
+                            <input id="profile-email" type="email" aria-label="Profile email address" readonly autocomplete="email" class="w-full border border-slate-200 bg-slate-100 p-3.5 rounded-xl text-sm text-slate-500 outline-none cursor-not-allowed">
                         </label>
                         <label class="block sm:col-span-2">
                             <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Phone Number</span>
-                            <input id="profile-phone" type="tel" maxlength="20" autocomplete="tel" placeholder="0708 467 2771" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
+                            <input id="profile-phone" type="tel" aria-label="Profile phone number" maxlength="20" autocomplete="tel" placeholder="0708 467 2771" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
                         </label>
                         <label class="block sm:col-span-2">
                             <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Delivery Address</span>
-                            <textarea id="profile-address" rows="3" maxlength="500" autocomplete="street-address" placeholder="Delivery address" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue resize-none"></textarea>
+                            <textarea id="profile-address" aria-label="Profile delivery address" rows="3" maxlength="500" autocomplete="street-address" placeholder="Delivery address" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue resize-none"></textarea>
                         </label>
                     </div>
 
@@ -993,19 +993,19 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <label class="block sm:col-span-2">
                             <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Full Name</span>
-                            <input id="profile-overlay-name" type="text" required minlength="2" maxlength="100" autocomplete="name" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
+                            <input id="profile-overlay-name" type="text" aria-label="Profile full name" required minlength="2" maxlength="100" autocomplete="name" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
                         </label>
                         <label class="block sm:col-span-2">
                             <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Email Address</span>
-                            <input id="profile-overlay-email" type="email" readonly autocomplete="email" class="w-full border border-slate-200 bg-slate-100 p-3.5 rounded-xl text-sm text-slate-500 outline-none cursor-not-allowed">
+                            <input id="profile-overlay-email" type="email" aria-label="Profile email address" readonly autocomplete="email" class="w-full border border-slate-200 bg-slate-100 p-3.5 rounded-xl text-sm text-slate-500 outline-none cursor-not-allowed">
                         </label>
                         <label class="block sm:col-span-2">
                             <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Phone Number</span>
-                            <input id="profile-overlay-phone" type="tel" maxlength="20" autocomplete="tel" placeholder="0708 467 2771" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
+                            <input id="profile-overlay-phone" type="tel" aria-label="Profile phone number" maxlength="20" autocomplete="tel" placeholder="0708 467 2771" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue">
                         </label>
                         <label class="block sm:col-span-2">
                             <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Delivery Address</span>
-                            <textarea id="profile-overlay-address" rows="2" maxlength="500" autocomplete="street-address" placeholder="Delivery address" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue resize-none"></textarea>
+                            <textarea id="profile-overlay-address" aria-label="Profile delivery address" rows="2" maxlength="500" autocomplete="street-address" placeholder="Delivery address" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand-blue resize-none"></textarea>
                         </label>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2 pt-1">
@@ -1028,9 +1028,9 @@
                 <h2 id="authTitle" class="text-2xl font-extrabold text-slate-900 mb-2">Welcome Back</h2>
                 <p id="authDesc" class="text-sm text-slate-500 mb-6">Sign in to manage your account and orders</p>
                 <form id="authForm" class="space-y-4">
-                    <input id="authName" type="text" placeholder="Full Name" class="hidden-safely w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-brand-blue outline-none bg-slate-50 text-sm transition-shadow">
-                    <input id="authEmail" type="email" required placeholder="Email Address" class="w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-brand-blue outline-none bg-slate-50 text-sm transition-shadow">
-                    <input id="authPass" type="password" required minlength="8" autocomplete="current-password" placeholder="Password" class="w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-brand-blue outline-none bg-slate-50 text-sm transition-shadow">
+                    <input id="authName" type="text" aria-label="Full Name" placeholder="Full Name" class="hidden-safely w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-brand-blue outline-none bg-slate-50 text-sm transition-shadow">
+                    <input id="authEmail" type="email" aria-label="Email Address" required placeholder="Email Address" class="w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-brand-blue outline-none bg-slate-50 text-sm transition-shadow">
+                    <input id="authPass" type="password" aria-label="Password" required minlength="8" autocomplete="current-password" placeholder="Password" class="w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-brand-blue outline-none bg-slate-50 text-sm transition-shadow">
                     <div class="text-right -mt-1"><button type="button" id="authForgotBtn" class="text-xs font-bold text-brand-blue hover:underline">Forgot password?</button></div>
                     <button id="authSubmitBtn" type="submit" class="w-full py-4 bg-brand-blue text-white font-bold rounded-xl shadow-lg shadow-blue-500/20 hover:bg-brand-blueHover transition-colors flex justify-center items-center">Sign In</button>
                 </form>
@@ -1062,10 +1062,10 @@
                     <div class="mt-4 flex justify-between items-end border-t border-slate-200 pt-4"><span class="text-sm font-bold text-slate-600">Total</span><span class="text-2xl font-extrabold text-brand-dark">₦<span id="co-total">0</span></span></div>
                 </div>
                 <form id="checkout-form" class="space-y-4">
-                    <input required type="text" id="co-name" placeholder="Full Name" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none transition-shadow">
-                    <input required type="email" id="co-email" placeholder="Email Address" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none transition-shadow">
-                    <input required type="tel" id="co-phone" placeholder="Phone Number" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none transition-shadow">
-                    <textarea id="co-address" placeholder="Delivery Address (Store Only)" rows="2" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none resize-none transition-shadow hidden-safely"></textarea>
+                    <input required type="text" id="co-name" aria-label="Full Name" placeholder="Full Name" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none transition-shadow">
+                    <input required type="email" id="co-email" aria-label="Email Address" placeholder="Email Address" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none transition-shadow">
+                    <input required type="tel" id="co-phone" aria-label="Phone Number" placeholder="Phone Number" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none transition-shadow">
+                    <textarea id="co-address" aria-label="Delivery Address" placeholder="Delivery Address (Store Only)" rows="2" class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl text-sm focus:ring-2 focus:ring-brand-blue outline-none resize-none transition-shadow hidden-safely"></textarea>
 
                     <div id="checkout-payment-options" class="pt-2 flex flex-col gap-3">
                         <button type="submit" id="btn-paystack-co" class="checkout-paystack w-full py-4 bg-brand-dark text-white font-bold rounded-xl hover:bg-black transition-all flex items-center justify-center gap-2"><i data-lucide="credit-card" class="w-[18px] h-[18px]"></i> Pay with Paystack</button>
@@ -1145,7 +1145,7 @@
                 <button data-action="close-modal" data-modal="readModal" class="absolute top-4 right-4 z-10 p-2 bg-white/80 backdrop-blur rounded-full text-slate-700 hover:bg-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
                 <div class="overflow-y-auto no-scrollbar flex-1">
                     <div class="h-64 bg-slate-100 relative">
-                        <img id="rm-image" src="" class="w-full h-full object-cover">
+                        <img id="rm-image" src="" alt="" class="w-full h-full object-cover">
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 to-transparent"></div>
                         <div class="absolute bottom-4 left-6 flex items-center gap-3">
                             <span id="rm-category" class="px-3 py-1 bg-brand-orange text-white text-[10px] font-bold uppercase tracking-widest rounded-full"></span>
@@ -1171,9 +1171,9 @@
                 </div>
 
                 <form id="req-form" class="space-y-4">
-                    <input type="text" id="req-name" required placeholder="Your Name" class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
-                    <input type="tel" id="req-phone" required placeholder="WhatsApp Phone" class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
-                    <select id="req-type" required class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
+                    <input type="text" id="req-name" aria-label="Your Name" required placeholder="Your Name" class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
+                    <input type="tel" id="req-phone" aria-label="WhatsApp Phone" required placeholder="WhatsApp Phone" class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
+                    <select id="req-type" aria-label="Request type" required class="w-full border border-slate-200 p-3.5 rounded-xl outline-none bg-slate-50 focus:ring-2 focus:ring-brand-orange transition-shadow">
                         <option value="general">General request</option>
                         <option value="solar-new">New solar installation</option>
                         <option value="solar-upgrade">Upgrade or repair an existing setup</option>
@@ -1181,12 +1181,12 @@
                     </select>
                     <div id="solar-swap-fields" class="hidden-safely space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
                         <p class="text-xs font-bold text-amber-900">Tell us about the setup you want to replace. We will review it and recommend a suitable replacement.</p>
-                        <input type="text" id="req-solar-inverter" placeholder="Existing inverter brand and capacity (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
-                        <input type="text" id="req-solar-battery" placeholder="Battery type and approximate age (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
-                        <input type="text" id="req-solar-panels" placeholder="Number or wattage of existing panels (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
-                        <input type="text" id="req-solar-problem" placeholder="Main problem with the current setup (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-inverter" aria-label="Existing inverter brand and capacity" placeholder="Existing inverter brand and capacity (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-battery" aria-label="Battery type and approximate age" placeholder="Battery type and approximate age (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-panels" aria-label="Number or wattage of existing panels" placeholder="Number or wattage of existing panels (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
+                        <input type="text" id="req-solar-problem" aria-label="Main problem with the current setup" placeholder="Main problem with the current setup (optional)" class="w-full border border-amber-200 p-3 rounded-xl outline-none bg-white focus:ring-2 focus:ring-brand-orange transition-shadow">
                     </div>
-                    <textarea id="req-desc" required rows="4" placeholder="Tell us what you need, including appliances or goals..." class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-brand-orange resize-none transition-shadow"></textarea>
+                    <textarea id="req-desc" aria-label="Request details" required rows="4" placeholder="Tell us what you need, including appliances or goals..." class="w-full border border-slate-200 bg-slate-50 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-brand-orange resize-none transition-shadow"></textarea>
                     <button type="submit" class="w-full py-4 bg-brand-orange text-white font-bold rounded-xl shadow-md hover:bg-orange-600 transition-colors flex justify-center items-center gap-2">Send to WhatsApp <i data-lucide="send" class="w-4 h-4"></i></button>
                 </form>
             </div>
@@ -1241,7 +1241,7 @@
             <div class="bg-white border-t border-slate-100 p-3 rounded-b-3xl">
                 <div id="chat-quick" class="flex gap-2 overflow-x-auto no-scrollbar mb-2 pb-1"></div>
                 <form id="chat-form" class="flex gap-2 bg-slate-100 rounded-full p-1 pl-4 items-center">
-                    <input type="text" id="chat-input" placeholder="Type to search products, courses, jobs..." autocomplete="off" class="flex-1 bg-transparent border-none outline-none text-sm text-slate-800">
+                    <input type="text" id="chat-input" aria-label="Chat message" placeholder="Type to search products, courses, jobs..." autocomplete="off" class="flex-1 bg-transparent border-none outline-none text-sm text-slate-800">
                     <button type="submit" aria-label="Send Message" class="w-8 h-8 rounded-full bg-brand-blue hover:bg-brand-blueHover text-white flex items-center justify-center transition-transform hover:scale-105"><i data-lucide="search" class="w-4 h-4"></i></button>
                 </form>
             </div>
