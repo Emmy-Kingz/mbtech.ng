@@ -1,6 +1,7 @@
 import { addDoc, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from 'firebase/auth';
-import { auth, col, db } from '../lib/firebase.js';
+import { auth, col, db, functions } from '../lib/firebase.js';
+import { httpsCallable } from 'firebase/functions';
 import { APP_ID, COLLECTIONS, WHATSAPP_NUM } from '../lib/config.js';
 import { getState, commit } from '../lib/store.js';
 import { toast, openModal, closeModal, withBusy } from '../lib/ui.js';
@@ -213,15 +214,7 @@ export function initForms() {
 
     await withBusy(e.target.querySelector('button[type="submit"]'), 'Sending…', async () => {
       try {
-        await addDoc(col(COLLECTIONS.leads), {
-          type: 'contact',
-          name,
-          email,
-          subject,
-          message,
-          status: 'Pending',
-          createdAt: serverTimestamp(),
-        });
+        await httpsCallable(functions, 'submitContactLead')({ name, email, subject, message });
       } catch (err) {
         console.warn('Contact lead save failed:', err.code || err.message);
         return toast('We could not save your enquiry. Please try again.', 'error');

@@ -141,6 +141,10 @@ const appId = APP_ID;
             const [activeTab, setActiveTab] = useState('dashboard');
             const [toast, setToast] = useState(null);
             const [adminSearch, setAdminSearch] = useState('');
+            const [leadPage, setLeadPage] = useState(1);
+            const [leadPageSize, setLeadPageSize] = useState(25);
+            const [leadStatusFilter, setLeadStatusFilter] = useState('all');
+            const [leadTypeFilter, setLeadTypeFilter] = useState('all');
             
             // Data State
             const [data, setData] = useState({ courses: [], store: [], info: [], connect: [], events: [], gigs: [] });
@@ -310,7 +314,12 @@ const appId = APP_ID;
             const filteredEvents = filterAdminItems(data.events, ['title', 'location', 'status', 'date']);
             const filteredInfo = filterAdminItems(data.info, ['title', 'category', 'excerpt', 'author']);
             const filteredCourses = filterAdminItems(data.courses, ['title', 'category', 'duration', 'level']);
-            const filteredLeads = filterAdminItems(data.connect, ['name', 'email', 'phone', 'status', 'skill', 'opportunity']);
+            const filteredLeads = filterAdminItems(data.connect, ['name', 'email', 'phone', 'subject', 'message', 'status', 'skill', 'opportunity', 'type'])
+                .filter((lead) => leadStatusFilter === 'all' || String(lead.status || '').toLowerCase() === leadStatusFilter)
+                .filter((lead) => leadTypeFilter === 'all' || String(lead.type || 'talent') === leadTypeFilter);
+            const leadPageCount = Math.max(1, Math.ceil(filteredLeads.length / leadPageSize));
+            const pagedLeads = filteredLeads.slice((leadPage - 1) * leadPageSize, leadPage * leadPageSize);
+            useEffect(() => { setLeadPage(1); }, [adminSearch, leadStatusFilter, leadTypeFilter, leadPageSize]);
 
             // Universal CRUD Handler
             const handleSave = async (e, tabName, setModalOpen, extraData = {}) => {
@@ -405,15 +414,18 @@ const appId = APP_ID;
 
             // Export Leads Logic
             const handleExportLeads = () => {
-                if (data.connect.length === 0) return showToast('No leads to export', 'info');
+                if (filteredLeads.length === 0) return showToast('No leads match the current filters', 'info');
                 
-                const csvData = data.connect.map(lead => ({
+                const csvData = filteredLeads.map(lead => ({
                     Date: lead.createdAt?.seconds ? new Date(lead.createdAt.seconds * 1000).toLocaleDateString() : 'Recent',
                     Name: csvCell(lead.name),
                     Email: csvCell(lead.email),
                     Phone: csvCell(lead.phone),
                     Status: csvCell(lead.status),
                     Skill: csvCell(lead.skill),
+                    Type: csvCell(lead.type || 'talent'),
+                    Subject: csvCell(lead.subject),
+                    Message: csvCell(lead.message),
                     Opportunity: csvCell(lead.opportunity || 'General')
                 }));
 
@@ -971,9 +983,23 @@ const appId = APP_ID;
                             <div className="animate-in fade-in">
                                 <div className="flex justify-between items-center mb-6">
                                     <h2 className="text-2xl font-extrabold text-slate-900">User Inquiries & Leads</h2>
-                                    <button onClick={handleExportLeads} className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center shadow-sm transition-all hover:-translate-y-0.5">
-                                        <Download size={18}/> <span className="ml-2">Export CSV</span>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <select value={leadTypeFilter} onChange={(e) => setLeadTypeFilter(e.target.value)} className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold">
+                                            <option value="all">All types</option>
+                                            <option value="contact">Contact</option>
+                                            <option value="request">Requests</option>
+                                            <option value="talent">Talent</option>
+                                        </select>
+                                        <select value={leadStatusFilter} onChange={(e) => setLeadStatusFilter(e.target.value)} className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold">
+                                            <option value="all">All statuses</option>
+                                            <option value="pending">Pending</option>
+                                            <option value="reviewed">Reviewed</option>
+                                            <option value="contacted">Contacted</option>
+                                        </select>
+                                        <button onClick={handleExportLeads} className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center shadow-sm transition-all hover:-translate-y-0.5">
+                                        <Download size={18}/> <span className="ml-2">Export filtered CSV</span>
                                     </button>
+                                    </div>
                                 </div>
                                 <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden w-full">
                                     <div className="overflow-x-auto">
@@ -988,7 +1014,7 @@ const appId = APP_ID;
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
-                                                {filteredLeads.map(lead => (
+                                                {pagedLeads.map(lead => (
                                                     <tr key={lead.id} className="hover:bg-slate-50 transition-colors">
                                                         <td className="p-6 text-sm font-bold text-slate-500 whitespace-nowrap">{lead.createdAt?.seconds ? new Date(lead.createdAt.seconds * 1000).toLocaleDateString() : 'Recent'}</td>
                                                         <td className="p-6 min-w-[200px]">
@@ -1007,9 +1033,22 @@ const appId = APP_ID;
                                                 ))}
                                             </tbody>
                                         </table>
-                                        {data.connect.length === 0 && (
+                                        {filteredLeads.length === 0 && (
                                             <div className="p-16 text-center text-slate-500 font-medium">
-                                                {isSyncing ? <span>Syncing leads...</span> : <span>No connect leads captured yet.</span>}
+                                                {isSyncing ? <span>Syncing leads...</span> : <span>No leads match the current filters.</span>}
+                                            </div>
+                                        )}
+                                        {filteredLeads.length > 0 && (
+                                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-6 py-4 text-sm font-bold text-slate-500">
+                                                <span>Showing {(leadPage - 1) * leadPageSize + 1}–{Math.min(leadPage * leadPageSize, filteredLeads.length)} of {filteredLeads.length}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <select value={leadPageSize} onChange={(e) => setLeadPageSize(Number(e.target.value))} className="rounded-lg border border-slate-200 px-2 py-1.5">
+                                                        <option value="10">10 / page</option><option value="25">25 / page</option><option value="50">50 / page</option>
+                                                    </select>
+                                                    <button type="button" disabled={leadPage <= 1} onClick={() => setLeadPage((page) => Math.max(1, page - 1))} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Previous</button>
+                                                    <span>Page {leadPage} of {leadPageCount}</span>
+                                                    <button type="button" disabled={leadPage >= leadPageCount} onClick={() => setLeadPage((page) => Math.min(leadPageCount, page + 1))} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Next</button>
+                                                </div>
                                             </div>
                                         )}
                                     </div>

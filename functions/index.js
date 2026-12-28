@@ -5,8 +5,8 @@
 //   firebase functions:secrets:set PAYSTACK_SECRET_KEY        (sk_live_... / sk_test_...)
 //   firebase deploy --only functions
 //   Paystack Dashboard > Settings > API Keys & Webhooks > Webhook URL = <deployed paystackWebhook URL>
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { onRequest } from 'firebase-functions/v2/https';
+import { createHmac, timingSafeEqual, createHash } from 'node:crypto';
+import { onRequest, onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -70,4 +70,54 @@ export const paystackWebhook = onRequest({ secrets: [PAYSTACK_SECRET_KEY], cors:
     console.error('Paystack webhook processing failed', error);
     return res.status(500).send('Webhook processing failed');
   }
+});
+
+
+const CONTACT_LIMIT = 5;
+const CONTACT_WINDOW_MS = 60 * 60 * 1000;
+const contactKey = (value) => createHash('sha256').update(String(value || 'unknown')).digest('hex');
+
+export const submitContactLead = onCall({
+  region: 'europe-west1',
+  enforceAppCheck: true,
+}, async (request) => {
+  const input = request.data || {};
+  const name = String(input.name || '').trim();
+  const email = String(input.email || '').trim().toLowerCase();
+  const subject = String(input.subject || '').trim();
+  const message = String(input.message || '').trim();
+  if (name.length < 2 || name.length > 100 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254 || subject.length < 2 || subject.length > 120 || message.length < 10 || message.length > 3000) {
+    throw new HttpsError('invalid-argument', 'Please provide a valid contact form submission.');
+  }
+
+  const forwarded = request.rawRequest?.headers?.['x-forwarded-for'];
+  const ip = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || request.rawRequest?.ip || 'unknown').split(',')[0].trim();
+  const keys = [contactKey('ip:' + ip), contactKey('email:' + email)];
+  const now = Date.now();
+  const refs = keys.map((key) => db.doc('artifacts/mbtech-public-store/public/data/mbtech_rate_limits/' + key));
+
+  await db.runTransaction(async (tx) => {
+    const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
+    for (const snap of snaps) {
+      const current = snap.exists ? snap.data() : {};
+      const count = current.windowStart && now - Number(current.windowStart) < CONTACT_WINDOW_MS ? Number(current.count || 0) : 0;
+      if (count >= CONTACT_LIMIT) throw new HttpsError('resource-exhausted', 'Too many enquiries. Please try again later.');
+    }
+    for (let i = 0; i < refs.length; i += 1) {
+      const current = snaps[i].exists ? snaps[i].data() : {};
+      const active = current.windowStart && now - Number(current.windowStart) < CONTACT_WINDOW_MS;
+      tx.set(refs[i], { count: active ? Number(current.count || 0) + 1 : 1, windowStart: active ? Number(current.windowStart) : now, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
+  });
+
+  await db.collection(BASE + '/mbtech_connect_leads').add({
+    type: 'contact',
+    name,
+    email,
+    subject,
+    message,
+    status: 'Pending',
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  return { ok: true };
 });
