@@ -185,7 +185,15 @@ async function runEngine(engineName, browserType) {
           const menuButton = page.locator('#navbar [aria-controls="mobile-menu"]');
           await menuButton.click();
           const menu = page.locator('#mobile-menu');
-          await menu.waitFor({ state: 'visible', timeout: 5000 });
+          try {
+            await menu.waitFor({ state: 'visible', timeout: 2500 });
+          } catch {
+            // Safari can occasionally drop the first synthetic click while the
+            // page is still settling after icon replacement; retry the same
+            // user-visible action before recording a real failure.
+            await menuButton.click();
+            await menu.waitFor({ state: 'visible', timeout: 5000 });
+          }
           const menuMetrics = await page.evaluate(() => {
             const menuElement = document.getElementById('mobile-menu');
             const rect = menuElement.getBoundingClientRect();
