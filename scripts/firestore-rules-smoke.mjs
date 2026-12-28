@@ -6,7 +6,6 @@ import {
 import {
   connectAuthEmulator,
   createUserWithEmailAndPassword,
-  signInAnonymously,
   getAuth,
 } from 'firebase/auth';
 import {
@@ -149,7 +148,7 @@ async function run() {
   await denied(getDocs(leads), 'signed-out visitors cannot list private CRM leads');
 
   const customerACredential = await createUserWithEmailAndPassword(customerA.auth, 'customer-a@example.test', 'test-password-123');
-  const customerBUid = (await createUserWithEmailAndPassword(customerB.auth, 'customer-b@example.test', 'test-password-123')).user.uid;
+  await createUserWithEmailAndPassword(customerB.auth, 'customer-b@example.test', 'test-password-123');
   const customerAUid = customerACredential.user.uid;
   const customerOrderRef = doc(customerA.db, ...ordersPath, 'MB-USER1001');
   await allowed(
@@ -181,7 +180,7 @@ async function run() {
     'UID-rostered admins can access internal CRM notes',
   );
   await denied(
-    deleteDoc(customerOrderRef),
+    deleteDoc(doc(admin.db, ...ordersPath, 'MB-USER1001')),
     'ordinary admins cannot delete orders reserved for super-admins',
   );
 
