@@ -19,7 +19,7 @@ function createSessionId() {
   // Analytics correlation does not require a security token. Keep a deterministic,
   // per-page fallback for legacy browsers where Web Crypto is unavailable.
   sessionSequence += 1;
-  return \`${Date.now().toString(36)}-${sessionSequence}\`;
+  return `${Date.now().toString(36)}-${sessionSequence}`;
 }
 
 function getSessionId() {
