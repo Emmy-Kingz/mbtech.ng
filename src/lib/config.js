@@ -15,6 +15,7 @@ export const APP_ID = 'mbtech-public-store';
 export const PAYSTACK_KEY = env.VITE_PAYSTACK_PUBLIC_KEY || 'pk_live_6b255b359bbbf6aaf5a69d03d2262f0bd60b7e3c';
 export const WHATSAPP_NUM = env.VITE_WHATSAPP_NUMBER || '2347084672771';
 export const GA_ID = env.VITE_GA_ID || 'G-213C6T6EJ0';
+export const GTM_ID = env.VITE_GTM_ID || 'GTM-5MQZXJG6';
 export const FB_PIXEL_ID = env.VITE_FB_PIXEL_ID || '1973713946881967';
 export const SITE_URL = env.VITE_SITE_URL || 'https://mbtech.com.ng';
 export const GOOGLE_SITE_VERIFICATION = env.VITE_GOOGLE_SITE_VERIFICATION || '';
