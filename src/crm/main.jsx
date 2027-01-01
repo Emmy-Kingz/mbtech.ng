@@ -267,6 +267,7 @@ const appId = APP_ID;
             const [orderStatusFilter, setOrderStatusFilter] = useState('all');
             const [orderSearchTerm, setOrderSearchTerm] = useState('');
             const [customerSearchTerm, setCustomerSearchTerm] = useState('');
+            const [customerSegment, setCustomerSegment] = useState('all');
             const [orderCurrentPage, setOrderCurrentPage] = useState(1);
             const [customerCurrentPage, setCustomerCurrentPage] = useState(1);
             const ordersPerPage = 10;
@@ -328,44 +329,59 @@ const appId = APP_ID;
 
             const customers = useMemo(() => {
                 const map = new Map();
-                chatFollowups.forEach((followup) => {
-                    if (followup.email) map.set(followup.email.trim().toLowerCase(), {
-                        name: followup.name,
-                        email: followup.email,
-                        phone: followup.phone,
-                        source: 'Chatbot Follow-up',
-                        date: followup.createdAt,
-                    });
-                });
-                leads.forEach(l => { 
-                    if (l.email) map.set(l.email.trim().toLowerCase(), { name: l.name, email: l.email, phone: l.phone, source: 'Connect Lead', date: l.createdAt }); 
-                });
-                orders.forEach(o => {
-                    const email = o.email || o.customerEmail;
-                    const name = o.userName || o.customerName;
-                    const phone = o.contact || o.customerPhone;
-                    if (email) {
-                        if (!map.has(email.trim().toLowerCase())) map.set(email.trim().toLowerCase(), { name: name, email: email, phone: phone, source: 'Store Customer', date: o.createdAt });
-                        else map.get(email.trim().toLowerCase()).source = 'Customer & Lead';
+                const stamp = (value) => value?.seconds ? value.seconds : (value instanceof Date ? Math.floor(value.getTime() / 1000) : 0);
+                const add = (record, source) => {
+                    const email = String(record.email || record.customerEmail || '').trim().toLowerCase();
+                    if (!email) return;
+                    const existing = map.get(email) || {
+                        name: '', email, phone: '', sources: new Set(), createdAt: null,
+                        lastActivity: null, registered: false, orderCount: 0, paidTotal: 0,
+                    };
+                    existing.name ||= record.name || record.userName || record.customerName || '';
+                    existing.phone ||= record.phone || record.contact || record.customerPhone || '';
+                    existing.sources.add(source);
+                    if (record.createdAt && (!existing.createdAt || stamp(record.createdAt) < stamp(existing.createdAt))) existing.createdAt = record.createdAt;
+                    if (stamp(record.createdAt) > stamp(existing.lastActivity)) existing.lastActivity = record.createdAt;
+                    map.set(email, existing);
+                    return existing;
+                };
+                chatFollowups.forEach((item) => add(item, 'Chat follow-up'));
+                leads.forEach((item) => add(item, 'Website lead'));
+                orders.forEach((order) => {
+                    const customer = add(order, 'Store customer');
+                    if (!customer) return;
+                    customer.orderCount += 1;
+                    const paymentStatus = String(order.paymentStatus || '').toLowerCase();
+                    const fulfillmentStatus = String(order.fulfillmentStatus || order.status || '').toLowerCase();
+                    if (['paid', 'manually confirmed'].includes(paymentStatus) && fulfillmentStatus !== 'cancelled') {
+                        const paidAmount = Number(order.total || order.totalAmount || 0);
+                        if (Number.isFinite(paidAmount) && paidAmount > 0) customer.paidTotal += paidAmount;
                     }
                 });
-                registeredUsers.forEach(u => {
-                    const key = String(u.email || '').trim().toLowerCase();
-                    if (!key) return;
-                    const existing = map.get(key);
-                    map.set(key, existing ? {...existing, registered: true, name: existing.name || u.name, phone: existing.phone || u.phone} : {name:u.name,email:u.email,phone:u.phone,source:'Registered User',date:u.createdAt,registered:true});
+                registeredUsers.forEach((user) => {
+                    const customer = add(user, 'Registered account');
+                    if (customer) customer.registered = true;
                 });
-                return Array.from(map.values()).sort((a,b) => (b.date?.seconds || 0) - (a.date?.seconds || 0));
+                return Array.from(map.values()).map((customer) => ({
+                    ...customer,
+                    source: Array.from(customer.sources).join(' · '),
+                    sources: Array.from(customer.sources),
+                })).sort((a,b) => stamp(b.lastActivity) - stamp(a.lastActivity));
             }, [orders, leads, chatFollowups, registeredUsers]);
 
             const filteredCustomers = useMemo(() => {
                 const term = customerSearchTerm.trim().toLowerCase();
-                if (!term) return customers;
-                return customers.filter((customer) =>
-                    [customer.name, customer.email, customer.phone, customer.source]
-                        .some((value) => String(value || '').toLowerCase().includes(term))
-                );
-            }, [customers, customerSearchTerm]);
+                return customers.filter((customer) => {
+                    const matchesTerm = !term || [customer.name, customer.email, customer.phone, customer.source]
+                        .some((value) => String(value || '').toLowerCase().includes(term));
+                    const matchesSegment = customerSegment === 'all'
+                        || (customerSegment === 'registered' && customer.registered)
+                        || (customerSegment === 'buyers' && customer.orderCount > 0)
+                        || (customerSegment === 'leads' && customer.sources.includes('Website lead'))
+                        || (customerSegment === 'chat' && customer.sources.includes('Chat follow-up'));
+                    return matchesTerm && matchesSegment;
+                });
+            }, [customers, customerSearchTerm, customerSegment]);
 
             const filteredOrders = useMemo(() => {
                 let result = [...orders];
@@ -431,6 +447,24 @@ const appId = APP_ID;
                 link.click();
                 URL.revokeObjectURL(url);
                 showToast(`Exported ${filteredOrders.length} orders`);
+            };
+
+            const exportCustomers = () => {
+                if (filteredCustomers.length === 0) return showToast('No customers match the current filters', 'info');
+                const headers = ['Name', 'Email', 'Phone', 'Sources', 'Registered account', 'Order count', 'Paid total (NGN)'];
+                const rows = filteredCustomers.map((customer) => [
+                    customer.name, customer.email, customer.phone, customer.source,
+                    customer.registered ? 'Yes' : 'No', customer.orderCount, customer.paidTotal,
+                ]);
+                const escapeCsv = (value) => `"${csvCell(value).replaceAll('"', '""')}"`;
+                const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n');
+                const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `mbtech_customers_${new Date().toISOString().slice(0, 10)}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+                showToast(`Exported ${filteredCustomers.length} customers`);
             };
             
             const handleLogin = async (e) => {
@@ -790,21 +824,40 @@ const appId = APP_ID;
                                 <div className="space-y-6 animate-in fade-in">
                                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                                         <h2 className="text-3xl font-extrabold text-slate-900">Customer Directory</h2>
-                                        <div className="relative w-full sm:w-72">
-                                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                                            <input
-                                                type="text"
-                                                placeholder="Search customers..."
-                                                value={customerSearchTerm}
-                                                onChange={(e) => { setCustomerSearchTerm(e.target.value); setCustomerCurrentPage(1); }}
-                                                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-brand-blue outline-none"
-                                            />
+                                        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                                            <label className="sr-only" htmlFor="customer-segment">Filter customers</label>
+                                            <select id="customer-segment" value={customerSegment} onChange={(e) => { setCustomerSegment(e.target.value); setCustomerCurrentPage(1); }} className="px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-brand-blue outline-none">
+                                                <option value="all">All contacts</option>
+                                                <option value="registered">Registered users</option>
+                                                <option value="buyers">Store customers</option>
+                                                <option value="leads">Website leads</option>
+                                                <option value="chat">Chat follow-ups</option>
+                                            </select>
+                                            <label className="relative w-full sm:w-72">
+                                                <span className="sr-only">Search customers</span>
+                                                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+                                                <input
+                                                    type="search"
+                                                    placeholder="Search customers..."
+                                                    value={customerSearchTerm}
+                                                    onChange={(e) => { setCustomerSearchTerm(e.target.value); setCustomerCurrentPage(1); }}
+                                                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-brand-blue outline-none"
+                                                />
+                                            </label>
+                                            <button onClick={exportCustomers} className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-sm"><Download size={16}/> Export CSV</button>
                                         </div>
                                     </div>
+                                    <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+                                        <div className="bg-white rounded-2xl border border-slate-200 p-4"><p className="text-xs uppercase tracking-wider font-bold text-slate-500">Contacts</p><p className="text-2xl font-extrabold text-brand-dark mt-1">{customers.length}</p></div>
+                                        <div className="bg-white rounded-2xl border border-slate-200 p-4"><p className="text-xs uppercase tracking-wider font-bold text-slate-500">Registered</p><p className="text-2xl font-extrabold text-brand-dark mt-1">{customers.filter((customer) => customer.registered).length}</p></div>
+                                        <div className="bg-white rounded-2xl border border-slate-200 p-4"><p className="text-xs uppercase tracking-wider font-bold text-slate-500">Store customers</p><p className="text-2xl font-extrabold text-brand-dark mt-1">{customers.filter((customer) => customer.orderCount > 0).length}</p></div>
+                                        <div className="bg-white rounded-2xl border border-slate-200 p-4"><p className="text-xs uppercase tracking-wider font-bold text-slate-500">Filtered results</p><p className="text-2xl font-extrabold text-brand-dark mt-1">{filteredCustomers.length}</p></div>
+                                    </div>
+                                    <p className="text-xs text-slate-500">Marketing consent is managed separately in Brevo. These CRM records are not automatically added to mailing lists.</p>
                                     <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden">
                                         <div className="overflow-x-auto">
                                             <table className="w-full text-left border-collapse min-w-[700px]">
-                                                <thead><tr className="bg-slate-50 text-slate-500 text-[10px] uppercase tracking-widest border-b border-slate-200"><th className="p-6 font-bold">Contact Name</th><th className="p-6 font-bold">Email Address</th><th className="p-6 font-bold">Phone Number</th><th className="p-6 font-bold">Origin</th><th className="p-6 font-bold text-right">Profile</th></tr></thead>
+                                                <thead><tr className="bg-slate-50 text-slate-500 text-[10px] uppercase tracking-widest border-b border-slate-200"><th className="p-6 font-bold">Contact Name</th><th className="p-6 font-bold">Email Address</th><th className="p-6 font-bold">Phone Number</th><th className="p-6 font-bold">Origin</th><th className="p-6 font-bold">Orders</th><th className="p-6 font-bold text-right">Profile</th></tr></thead>
                                                 <tbody className="divide-y divide-slate-100">
                                                     {paginatedCustomers.map((c, i) => (
                                                         <tr key={i} className="hover:bg-slate-50 transition-colors cursor-pointer" onClick={() => setSelectedCustomer(c)}>
@@ -812,10 +865,11 @@ const appId = APP_ID;
                                                             <td className="p-6 font-medium text-slate-600 text-sm">{c.email}</td>
                                                             <td className="p-6 font-medium text-slate-600 text-sm">{c.phone || 'N/A'}</td>
                                                             <td className="p-6"><span className="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg">{c.source}</span></td>
+                                                            <td className="p-6 text-sm text-slate-600">{c.orderCount}{c.paidTotal > 0 && <span className="block text-xs text-slate-500">₦{c.paidTotal.toLocaleString()} paid</span>}</td>
                                                             <td className="p-6 text-right"><button className="text-brand-blue font-bold text-xs hover:underline">View CRM</button></td>
                                                         </tr>
                                                     ))}
-                                                    {paginatedCustomers.length === 0 && (<tr><td colSpan="5" className="p-16 text-center text-slate-500 font-medium">No customer profiles aggregated yet.</td></tr>)}
+                                                    {paginatedCustomers.length === 0 && (<tr><td colSpan="6" className="p-16 text-center text-slate-500 font-medium">No customer profiles match this filter.</td></tr>)}
                                                 </tbody>
                                             </table>
                                         </div>

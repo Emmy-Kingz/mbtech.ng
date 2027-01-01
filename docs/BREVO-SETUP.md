@@ -1,6 +1,6 @@
 # MBTECH 2027 — secure Brevo foundation
 
-This release is **draft-only**, disabled by default. It cannot send email, purchase credits or enrol a Firebase user in a marketing list. All email content and recipient lists must be reviewed in Brevo. Native marketing automation, payment/order/lead transactional templates, send-credit ledger, unsubscribe reconciliation, complete CRM contact migration, and event reminders are later work requiring account configuration and tests. This avoids unwanted mail and billing risk.
+This release is **draft-only**, disabled by default. It cannot send email, purchase credits or enrol a Firebase user in a marketing list. All email content and recipient lists must be reviewed in Brevo. The CRM is an operations view over existing leads, chat enquiries, orders and registered accounts; it does not treat those records as marketing consent.
 
 ## Before production
 
@@ -21,7 +21,30 @@ The admin dashboard creates one deterministic draft job per newly published prod
 
 The worker runs four times daily on standard GitHub runners, up to 20 jobs and 2,000 list records per run. This means at most 8,000 contact snapshot writes daily plus queue updates, so monitor Firestore quota and reduce frequency if needed. Contact snapshots are bounded and may be stale (including membership removals); never use them as a send authority. Actual recipients and suppression must be checked in Brevo. All provider calls time out. If a worker is interrupted or the provider response is ambiguous, jobs stay processing: inspect Brevo for a draft named MBTECH:<job ID> before manually resolving; no blind retries or automatic duplicates. Cancel is available only before a job is claimed.
 
-GitHub scheduled runs can be delayed or disabled after inactivity. Use Actions status and manual dispatch for recovery. The integration does not consume the 300 daily email allowance until a campaign is actually sent in Brevo. Never enable paid SMS/WhatsApp or upgrade billing without explicit approval.
+GitHub scheduled runs can be delayed or disabled after inactivity. Use Actions status and manual dispatch for recovery. The integration does not consume Brevo send allowance until a campaign is actually sent in Brevo. Brevo currently documents 300 sends per day and up to 2,000 unique contacts entering active automations on the Free plan; confirm current account limits before activation. Never enable paid SMS/WhatsApp or upgrade billing without explicit approval.
+
+## Automation recipes
+
+Configure these in Brevo only after the double-opt-in form is verified. Save each workflow inactive first and test it with an owned address. The GitHub worker does not activate workflows or send campaigns.
+
+| Goal | Trigger and action | Guardrail |
+| --- | --- | --- |
+| Welcome new subscribers | Contact is added to `MBTECH NG — Confirmed Email Subscribers` after double opt-in; send the reviewed `welcome-new` template once. | Do not trigger on raw form submission. Keep the consent checkbox unchecked by default and use the confirmed list as the trigger. |
+| Welcome existing subscribers | Prepare a one-off `welcome-existing` campaign draft for the confirmed list. | Review the recipient segment and suppress unsubscribed or blocked contacts in Brevo. Do not put this broadcast in the new-subscriber workflow. |
+| Welcome to 2027 | Review the existing `new-year` draft and send only to an explicitly selected, confirmed segment. | This is a campaign, not a sign-up trigger. Review timing and recipient count first. |
+| New product, course, update or event | Publishing a newly visible item creates one deterministic queue job. The worker rechecks visibility and makes a named Brevo draft. | No draft is sent automatically. Edits do not generate repeat jobs; hiding or cancelling an item before processing marks it skipped. |
+| Periodic news digest | An admin queues the consolidated digest in the CRM, then reviews its draft in Brevo. | Keep it on a predictable cadence and avoid one email per item when a digest is clearer. |
+| Event reminder | Use a Brevo date-based workflow only after the event record has a validated start date and timezone and the content is reviewed. | Do not infer a reminder date from publication time. Cancelled events must not receive reminders. |
+
+The CRM customer directory deduplicates existing records by email and offers operational filters for registered accounts, store customers, website leads and chat follow-ups. Its CSV export includes customer identity and paid order totals; restrict exports to authorized staff and store them securely. The directory does not show a marketing-consent badge because CRM membership is not proof of opt-in. Consent and unsubscribes remain authoritative in Brevo.
+
+## Free-tier and cost guardrails
+
+- Use standard email and existing free allowances only; do not turn on SMS, WhatsApp, paid add-ons, a dedicated IP or paid upgrades.
+- Keep `VITE_EMAIL_QUEUE_ENABLED` and `BREVO_DRAFTS_ENABLED` unset until the hosted form, worker, sender, list and rules are verified.
+- Creating and reviewing a draft is not permission to send it. Check the account's current allowance, audience size and suppression state immediately before each send.
+- Prefer one reviewed digest to several repetitive announcements. The publication queue already de-duplicates each first publication.
+- Keep contact snapshots bounded and avoid moving full CRM records into Brevo. Only the confirmed opt-in list is read by the worker.
 
 ## Testing (no production requests)
 - node --test scripts/brevo-core.test.mjs
