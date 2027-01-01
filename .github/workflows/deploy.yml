@@ -34,6 +34,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - run: node --test scripts/brevo-core.test.mjs
       - run: npm run test:payments
       - uses: actions/setup-java@v5
         with:
@@ -43,6 +44,8 @@ jobs:
       - run: npm run test:security
       - run: npm run build
         env:
+          VITE_EMAIL_QUEUE_ENABLED: ${{ vars.VITE_EMAIL_QUEUE_ENABLED }}
+          VITE_BREVO_SIGNUP_URL: ${{ vars.VITE_BREVO_SIGNUP_URL }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
@@ -117,3 +120,4 @@ jobs:
           fi
           git commit -m "Deploy ${DEPLOYED_COMMIT} to gh-pages"
           git push origin HEAD:gh-pages
+

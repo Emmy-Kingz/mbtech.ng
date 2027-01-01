@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
         } from 'lucide-react';
 import Papa from 'papaparse';
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { queuePublication } from '../lib/campaignQueue.js';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID } from '../lib/config.js';
@@ -363,10 +364,16 @@ const appId = APP_ID;
                     if (currentItem && currentItem.id) {
                         const docRef = doc(db, 'artifacts', appId, 'public', 'data', colPath, currentItem.id);
                         await updateDoc(docRef, payload);
+                        await queuePublication(tabName, currentItem.id, currentItem, {...currentItem, ...payload}).catch(() => {
+                            console.warn('Publication saved; email draft queue unavailable.');
+                        });
                         showToast(tabName.charAt(0).toUpperCase() + tabName.slice(1) + ' successfully updated!');
                     } else {
                         payload.createdAt = serverTimestamp();
-                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', colPath), payload);
+                        const created = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', colPath), payload);
+                        await queuePublication(tabName, created.id, null, payload).catch(() => {
+                            console.warn('Publication saved; email draft queue unavailable.');
+                        });
                         showToast('New item added to ' + tabName + '!');
                     }
                     setModalOpen(false);

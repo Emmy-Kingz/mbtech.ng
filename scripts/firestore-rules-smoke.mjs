@@ -103,6 +103,7 @@ async function run() {
   const customerB = client('customer-b');
   const admin = client('admin-client');
   const superAdmin = client('superadmin-client');
+  const worker = client('email-worker');
 
   const products = collection(publicClient.db, 'artifacts', appId, 'public', 'data', 'mbtech_products');
   await allowed(getDoc(doc(products, 'missing-public-product')), 'signed-out visitors can read public catalog documents');
@@ -184,6 +185,24 @@ async function run() {
     'ordinary admins cannot delete orders reserved for super-admins',
   );
 
+  const workerCredential = await createUserWithEmailAndPassword(worker.auth, 'worker@example.test', 'test-password-123');
+  await seedDocument(`emailWorkers/${workerCredential.user.uid}`, { enabled: { booleanValue: true } });
+  const queuePath = ['artifacts', appId, 'public', 'data', 'mbtech_email_jobs'];
+  const job = {type:'new-year',sourceId:'',title:'Welcome to 2027',status:'queued',createdAt:serverTimestamp()};
+  const jobId = 'new-year-2027';
+  await denied(setDoc(doc(customerA.db,...queuePath,jobId),job),'customer cannot queue a campaign');
+  await allowed(setDoc(doc(admin.db,...queuePath,jobId),job),'admin can queue campaign draft');
+  await denied(getDoc(doc(customerA.db,...queuePath,jobId)),'customer cannot access queue');
+  await denied(getDocs(collection(worker.db,'artifacts',appId,'public','data','mbtech_orders')),'email worker cannot read orders');
+  await denied(getDocs(collection(worker.db,'artifacts',appId,'public','data','mbtech_users')),'email worker cannot read user profiles');
+  await denied(setDoc(doc(worker.db,...queuePath,'unapproved'),job),'worker cannot queue campaigns');
+  await allowed(updateDoc(doc(worker.db,...queuePath,jobId),{status:'processing',updatedAt:serverTimestamp()}),'worker claims queued job');
+  await denied(updateDoc(doc(worker.db,...queuePath,jobId),{title:'Changed',status:'drafted',brevoCampaignId:1,updatedAt:serverTimestamp()}),'worker cannot change campaign content');
+  await allowed(updateDoc(doc(worker.db,...queuePath,jobId),{status:'drafted',brevoCampaignId:1,updatedAt:serverTimestamp()}),'worker records draft');
+  await denied(updateDoc(doc(admin.db,...queuePath,jobId),{status:'queued',updatedAt:serverTimestamp()}),'admin cannot replay drafted campaign');
+  await denied(updateDoc(doc(admin.db,...ordersPath,'MB-USER1001'),{status:'Paid',paymentStatus:'Paid'}),'admin cannot forge verified payment');
+  await allowed(updateDoc(doc(admin.db,...ordersPath,'MB-USER1001'),{fulfillmentStatus:'Processing'}),'admin can update fulfillment independently');
+  await allowed(updateDoc(doc(admin.db,...ordersPath,'MB-USER1001'),{paymentStatus:'Manually Confirmed'}),'admin can record manual WhatsApp payment');
   const superAdminCredential = await createUserWithEmailAndPassword(superAdmin.auth, 'superadmin@example.test', 'test-password-123');
   await seedDocument(`superadmins/${superAdminCredential.user.uid}`, { isSuperAdmin: { booleanValue: true } });
   await allowed(
@@ -205,3 +224,4 @@ try {
 } finally {
   await Promise.all(apps.map((app) => deleteApp(app)));
 }
+
