@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
             LayoutDashboard, Store as StoreIcon, Calendar as Event, FileText as Info, 
             BookOpen as Course, Users, Settings, Plus, Edit, Trash2 as Delete, X as Close, 
             LogOut, Lock, Check, RefreshCcw as Sync, MapPin as Location, Phone, Mail, ShieldAlert,
-            Loader2, Briefcase, Download, UploadCloud, Search
+            Loader2, Briefcase, Download, UploadCloud, Search, Eye
         } from 'lucide-react';
 import Papa from 'papaparse';
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, signOut } from 'firebase/auth';
@@ -157,6 +157,7 @@ const appId = APP_ID;
             const [isInfoModalOpen, setInfoModalOpen] = useState(false);
             const [isGigModalOpen, setGigModalOpen] = useState(false);
             const [isSettingsModalOpen, setSettingsModalOpen] = useState(false);
+            const [selectedLead, setSelectedLead] = useState(null);
             const [storeImageSource, setStoreImageSource] = useState('shortcut');
 
             // Refs for CSV uploads
@@ -399,6 +400,15 @@ const appId = APP_ID;
                     } catch (error) {
                         showToast(error.message, 'error');
                     }
+                }
+            };
+
+            const handleLeadStatus = async (leadId, status) => {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_connect_leads', leadId), { status });
+                    showToast(`Lead moved to ${status}`);
+                } catch (error) {
+                    showToast(error.message, 'error');
                 }
             };
 
@@ -976,11 +986,17 @@ const appId = APP_ID;
                         {/* CONNECT (USERS & LEADS) TAB */}
                         {activeTab === 'connect' && (
                             <div className="animate-in fade-in">
-                                <div className="flex justify-between items-center mb-6">
-                                    <h2 className="text-2xl font-extrabold text-slate-900">User Inquiries & Leads</h2>
+                                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
+                                    <div>
+                                        <h2 className="text-2xl font-extrabold text-slate-900">User Inquiries & Leads</h2>
+                                        <p className="text-sm text-slate-500 mt-1">{filteredLeads.length} of {data.connect.length} leads · changes sync live to CRM through Firebase.</p>
+                                    </div>
                                     <button onClick={handleExportLeads} className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center shadow-sm transition-all hover:-translate-y-0.5">
                                         <Download size={18}/> <span className="ml-2">Export CSV</span>
                                     </button>
+                                </div>
+                                <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+                                    Brevo sync is limited to contacts who explicitly confirmed newsletter opt-in. General inquiries and leads stay in Firebase and CRM until they opt in.
                                 </div>
                                 <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden w-full">
                                     <div className="overflow-x-auto">
@@ -1003,20 +1019,26 @@ const appId = APP_ID;
                                                             <p className="text-sm font-bold text-brand-600 hover:underline"><a href={"mailto:" + lead.email}>{lead.email}</a></p>
                                                             <p className="text-xs font-bold text-slate-400 mt-0.5">{lead.phone}</p>
                                                         </td>
-                                                        <td className="p-6 text-sm font-bold text-slate-700">{lead.status}</td>
+                                                        <td className="p-6">
+                                                            <label className="sr-only" htmlFor={`lead-status-${lead.id}`}>Lead status for {lead.name || lead.email}</label>
+                                                            <select id={`lead-status-${lead.id}`} value={lead.status || 'Pending'} onChange={event => handleLeadStatus(lead.id, event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-brand-500 outline-none">
+                                                                {['Pending', 'Contacted', 'Converted', 'Lost'].map(status => <option key={status} value={status}>{status}</option>)}
+                                                            </select>
+                                                        </td>
                                                         <td className="p-6">
                                                             <span className="text-[10px] font-extrabold uppercase tracking-wider bg-brand-50 text-brand-700 px-3 py-1.5 rounded-lg">{lead.skill}</span>
                                                         </td>
                                                         <td className="p-6 text-right whitespace-nowrap">
-                                                            <button onClick={() => handleDelete('connect', lead.id)} className="p-2.5 text-slate-400 hover:text-red-600 bg-white border border-slate-200 hover:border-red-200 rounded-xl shadow-sm"><Delete size={16}/></button>
+                                                            <button type="button" aria-label={`View lead ${lead.name || lead.email}`} onClick={() => setSelectedLead(lead)} className="p-2.5 text-brand-600 hover:text-brand-700 bg-white border border-slate-200 rounded-xl shadow-sm"><Eye size={16}/></button>
+                                                            <button type="button" aria-label={`Delete lead ${lead.name || lead.email}`} onClick={() => handleDelete('connect', lead.id)} className="ml-2 p-2.5 text-slate-400 hover:text-red-600 bg-white border border-slate-200 hover:border-red-200 rounded-xl shadow-sm"><Delete size={16}/></button>
                                                         </td>
                                                     </tr>
                                                 ))}
                                             </tbody>
                                         </table>
-                                        {data.connect.length === 0 && (
+                                        {filteredLeads.length === 0 && (
                                             <div className="p-16 text-center text-slate-500 font-medium">
-                                                {isSyncing ? <span>Syncing leads...</span> : <span>No connect leads captured yet.</span>}
+                                                {isSyncing ? <span>Syncing leads...</span> : <span>{data.connect.length ? 'No leads match your search.' : 'No connect leads captured yet.'}</span>}
                                             </div>
                                         )}
                                     </div>
@@ -1337,6 +1359,23 @@ const appId = APP_ID;
                                 <button type="button" onClick={() => setSettingsModalOpen(false)} className="px-5 py-3 text-slate-600 hover:text-slate-900 bg-slate-100 border border-transparent hover:border-slate-200 rounded-xl font-bold transition-all">Close Window</button>
                             </div>
                         </div>
+                    </Modal>
+
+                    <Modal isOpen={Boolean(selectedLead)} onClose={() => setSelectedLead(null)} title="Lead details">
+                        {selectedLead && (
+                            <div className="space-y-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Name</p><p className="mt-1 font-bold text-slate-900">{selectedLead.name || 'Not provided'}</p></div>
+                                    <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Type</p><p className="mt-1 font-bold text-slate-900">{selectedLead.type || 'Lead'}</p></div>
+                                    <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Email</p><p className="mt-1 break-all font-bold text-slate-900">{selectedLead.email || 'Not provided'}</p></div>
+                                    <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Phone</p><p className="mt-1 font-bold text-slate-900">{selectedLead.phone || 'Not provided'}</p></div>
+                                    <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Status</p><p className="mt-1 font-bold text-slate-900">{selectedLead.status || 'Pending'}</p></div>
+                                    <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Interest</p><p className="mt-1 font-bold text-slate-900">{selectedLead.opportunity || selectedLead.skill || selectedLead.subject || 'General inquiry'}</p></div>
+                                </div>
+                                {(selectedLead.message || selectedLead.enquiry) && <div className="rounded-xl border border-slate-200 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Message</p><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{selectedLead.message || selectedLead.enquiry}</p></div>}
+                                <div className="flex justify-end border-t border-slate-100 pt-4"><button type="button" onClick={() => setSelectedLead(null)} className="rounded-xl bg-slate-100 px-5 py-3 font-bold text-slate-700 hover:bg-slate-200">Close</button></div>
+                            </div>
+                        )}
                     </Modal>
 
                     {/* Toasts */}
