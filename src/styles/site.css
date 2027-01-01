@@ -216,12 +216,21 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
   transform: none !important;
 }
 .lite-mode img { image-rendering: auto; }
-.lite-mode .bg-gradient-brand,
-.lite-mode .text-gradient,
+/* Keep Lite Mode gradients readable without turning gradient text into highlight blocks. */
+.lite-mode .text-gradient {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: #0056b3 !important;
+  -webkit-text-fill-color: #0056b3 !important;
+}
+
 .lite-mode .animated-gradient-text {
-  background: #0056b3 !important;
-  color: #fff !important;
-  -webkit-text-fill-color: #fff !important;
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: #059669 !important;
+  -webkit-text-fill-color: #059669 !important;
 }
 .lite-mode .counter { opacity: 1 !important; }
 .lite-mode [style*="backdrop-filter"] { backdrop-filter: none !important; }
