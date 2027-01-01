@@ -21,12 +21,21 @@ test('worker rechecks publication and uses current title; HTML escaped',()=>{
   assert.throws(()=>makeDraft({id:'2027',type:'new-year'},null,{sender:'wrong',listId:0}));
   assert.ok(renderCampaign(campaignContent({type:'new-year'})).includes('2027'));
 });
-test('provider client only creates drafts and reads contacts, never sends',async()=>{
+test('provider client drafts campaigns, reads contacts, requests DOI and removes opt-in list entries',async()=>{
   const calls=[];
-  const api=brevoClient('fixture-key',async (url,opts)=>{calls.push([url,opts.method]);return {ok:true,json:async()=>({id:42})};});
+  const api=brevoClient('fixture-key',async (url,opts)=>{calls.push([url,opts.method,opts.body]);return {ok:true,json:async()=>({id:42})};});
   await api.createDraft({name:'sample'});
   await api.listContacts(5,0);
-  assert.deepEqual(calls,[['https://api.brevo.com/v3/emailCampaigns','POST'],['https://api.brevo.com/v3/contacts/lists/5/contacts?limit=100&offset=0','GET']]);
+  await api.createDoiContact({email:'person@example.test',includeListIds:[5],templateId:4,redirectionUrl:'https://mbtech.com.ng/'});
+  await api.removeFromList(5,'person@example.test');
+  assert.deepEqual(calls.map(([url,method])=>[url,method]),[
+    ['https://api.brevo.com/v3/emailCampaigns','POST'],
+    ['https://api.brevo.com/v3/contacts/lists/5/contacts?limit=100&offset=0','GET'],
+    ['https://api.brevo.com/v3/contacts/doubleOptinConfirmation','POST'],
+    ['https://api.brevo.com/v3/contacts/lists/5/contacts/remove','POST'],
+  ]);
+  assert.deepEqual(JSON.parse(calls[2][2]),{email:'person@example.test',includeListIds:[5],templateId:4,redirectionUrl:'https://mbtech.com.ng/'});
+  assert.deepEqual(JSON.parse(calls[3][2]),{emails:['person@example.test']});
   assert.equal(api.send,undefined);
   assert.equal(contactSnapshot({id:1,email:'Example@EXAMPLE.COM'},1).suppressed,true);
   assert.equal(contactSnapshot({id:1,email:'Example@EXAMPLE.COM',emailBlacklisted:false},1).email,'example@example.com');

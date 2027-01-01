@@ -92,22 +92,45 @@ service cloud.firestore {
       // ---------- leads (talent pool, quick requests): create-only for the public ----------
       match /mbtech_connect_leads/{id} {
         allow create: if true
-          && onlyKeys(['type','name','email','phone','subject','message','status','skill','opportunity','createdAt'])
+          && onlyKeys(['type','name','email','phone','subject','message','status','skill','opportunity','marketingOptIn','marketingConsentAt','marketingConsentSource','createdAt'])
           && request.resource.data.type in ['request','talent','contact']
           && str(request.resource.data.name, 2, 100)
           && (request.resource.data.type == 'contact'
-            ? onlyKeys(['type','name','email','subject','message','status','createdAt'])
-              && hasKeys(['email','subject','message'])
+            ? hasKeys(['email','subject','message'])
               && str(request.resource.data.email, 5, 254)
               && str(request.resource.data.subject, 2, 120)
               && str(request.resource.data.message, 10, 3000)
-            : onlyKeys(['type','name','email','phone','status','skill','opportunity','createdAt'])
-              && str(request.resource.data.phone, 8, 20)
-              && (!('email' in request.resource.data) || str(request.resource.data.email, 5, 254))
-              && (!('opportunity' in request.resource.data) || str(request.resource.data.opportunity, 0, 2000))
-              && (!('skill' in request.resource.data) || str(request.resource.data.skill, 0, 120)))
+            : str(request.resource.data.phone, 8, 20))
+          && (request.resource.data.type != 'contact'
+            || onlyKeys(['type','name','email','subject','message','status','marketingOptIn','marketingConsentAt','marketingConsentSource','createdAt']))
+          && (!('email' in request.resource.data) || str(request.resource.data.email, 5, 254))
+          && (!('opportunity' in request.resource.data) || str(request.resource.data.opportunity, 0, 2000))
+          && (!('skill' in request.resource.data) || str(request.resource.data.skill, 0, 120))
+          && (!('marketingOptIn' in request.resource.data) || (
+            request.resource.data.marketingOptIn == true
+            && request.resource.data.marketingConsentAt == request.time
+            && request.resource.data.marketingConsentSource in ['contact-form','talent-form']
+            && 'email' in request.resource.data
+            && (request.resource.data.type == 'contact'
+              ? request.resource.data.marketingConsentSource == 'contact-form'
+              : request.resource.data.marketingConsentSource == 'talent-form')
+          ))
           && request.resource.data.createdAt == request.time;
-        allow read, update, delete: if isAdmin();
+        allow read: if isAdmin() || (isEmailWorker()
+          && resource.data.marketingOptIn == true);
+        allow update, delete: if isAdmin();
+      }
+
+      // A limited sync ledger stores hashes, never lead addresses, to avoid repeated DOI requests.
+      match /mbtech_brevo_sync/{id} {
+        allow read: if isAdmin() || isEmailWorker();
+        allow create, update: if isEmailWorker()
+          && onlyKeys(['emailHash','status','updatedAt'])
+          && hasKeys(['emailHash','status','updatedAt'])
+          && str(request.resource.data.emailHash, 64, 64)
+          && request.resource.data.status in ['processing','doi_requested']
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isEmailWorker();
       }
 
       // ---------- chatbot sales follow-ups: public create, admins manage ----------
@@ -153,7 +176,7 @@ service cloud.firestore {
       // Admins queue/cancel; the separate worker can only claim and record outcomes.
       match /mbtech_email_jobs/{id} {
         allow read: if isAdmin() || isEmailWorker();
-        allow create: if isAdmin()
+        allow create: if (isAdmin()
           && onlyKeys(['type','sourceId','title','status','createdAt'])
           && hasKeys(['type','sourceId','title','status','createdAt'])
           && request.resource.data.type in ['new-year','welcome-existing','welcome-new','store','courses','info','events','digest']
@@ -161,7 +184,15 @@ service cloud.firestore {
           && str(request.resource.data.sourceId,0,128)
           && request.resource.data.sourceId.matches('^[A-Za-z0-9_-]*$')
           && request.resource.data.status == 'queued'
-          && request.resource.data.createdAt == request.time;
+          && request.resource.data.createdAt == request.time) || (isAdmin()
+          && onlyKeys(['type','sourceId','targetEmail','title','status','createdAt'])
+          && hasKeys(['type','sourceId','targetEmail','title','status','createdAt'])
+          && request.resource.data.type == 'contact-remove'
+          && str(request.resource.data.sourceId,1,128)
+          && str(request.resource.data.targetEmail,5,254)
+          && str(request.resource.data.title,1,120)
+          && request.resource.data.status == 'queued'
+          && request.resource.data.createdAt == request.time);
         allow update: if (
           isAdmin() && resource.data.status == 'queued'
           && request.resource.data.status == 'cancelled'
@@ -176,7 +207,9 @@ service cloud.firestore {
             || (resource.data.status == 'processing' && request.resource.data.status == 'skipped'
                 && !('brevoCampaignId' in request.resource.data))
             || (resource.data.status == 'processing' && request.resource.data.status == 'drafted'
-                && request.resource.data.brevoCampaignId is int && request.resource.data.brevoCampaignId > 0))
+                && request.resource.data.brevoCampaignId is int && request.resource.data.brevoCampaignId > 0)
+            || (resource.data.type == 'contact-remove' && resource.data.status == 'processing'
+                && request.resource.data.status == 'removed' && !('brevoCampaignId' in request.resource.data)))
         );
         allow delete: if false;
       }
@@ -192,7 +225,7 @@ service cloud.firestore {
           && request.resource.data.listId is int && request.resource.data.listId > 0
           && request.resource.data.suppressed is bool
           && request.resource.data.syncedAt == request.time;
-        allow delete: if false;
+        allow delete: if isEmailWorker();
       }
 
       // ---------- internal CRM notes ----------
