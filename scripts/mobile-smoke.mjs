@@ -190,7 +190,8 @@ async function runEngine(engineName, browserType) {
           );
 
           const menuButton = page.locator('#navbar [aria-controls="mobile-menu"]');
-          await menuButton.click();
+          // This context emulates a real phone; use touch input so WebKit exercises its mobile path.
+          await menuButton.tap();
           const menu = page.locator('#mobile-menu');
           await menu.waitFor({ state: 'visible', timeout: 5000 });
           const menuMetrics = await page.evaluate(() => {
@@ -213,7 +214,7 @@ async function runEngine(engineName, browserType) {
             `${label}: mobile menu fits and can scroll`,
             JSON.stringify(menuMetrics),
           );
-          await menuButton.click();
+          await menuButton.tap();
 
           await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
           await sleep(80);
