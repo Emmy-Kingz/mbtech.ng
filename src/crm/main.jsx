@@ -522,6 +522,14 @@ const appId = APP_ID;
                 } catch(e) { showToast(e.message, 'error'); }
             };
 
+            const deleteLead = async (lead) => {
+                if (!window.confirm(`Permanently delete the lead for ${lead.name || lead.email || 'this contact'} from Firebase and the CRM?`)) return;
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_connect_leads', lead.id));
+                    showToast('Lead deleted from Firebase and CRM');
+                } catch(e) { showToast(e.message, 'error'); }
+            };
+
             const updateChatFollowup = async (followupId, patch) => {
                 try {
                     const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_chat_followups', followupId);
@@ -671,6 +679,8 @@ const appId = APP_ID;
                                                             </div>
                                                             <h4 className="font-bold text-slate-900 leading-tight mb-1">{lead.name}</h4>
                                                             <p className="text-xs text-slate-500 mb-3 truncate">{lead.opportunity || lead.skill || 'General Inquiry'}</p>
+                                                            {lead.email && <a href={`mailto:${lead.email}`} onClick={event => event.stopPropagation()} className="block text-xs font-medium text-brand-blue hover:underline truncate">{lead.email}</a>}
+                                                            {lead.phone && <a href={`tel:${lead.phone}`} onClick={event => event.stopPropagation()} className="block text-xs text-slate-500 mt-1">{lead.phone}</a>}
                                                             <select 
                                                                 value={col} 
                                                                 onChange={(e) => updateLeadStatus(lead.id, e.target.value)}
@@ -678,6 +688,7 @@ const appId = APP_ID;
                                                             >
                                                                 {leadColumns.map(c => <option key={c} value={c}>Move to {c}</option>)}
                                                             </select>
+                                                            <button type="button" onClick={() => deleteLead(lead)} className="mt-2 w-full flex items-center justify-center gap-2 rounded-lg border border-red-100 px-3 py-2 text-xs font-bold text-red-600 hover:border-red-200 hover:bg-red-50"><Trash2 size={14}/> Delete lead</button>
                                                         </div>
                                                     ))}
                                                     {pipelineLeads[col].length === 0 && (
