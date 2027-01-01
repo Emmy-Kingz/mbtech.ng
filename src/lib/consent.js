@@ -129,6 +129,7 @@ export function initConsent() {
     bar.classList.add('hidden-safely');
     loadTrackers();
     track('consent_granted', { consent_type: 'analytics' });
+    track('page_view', { page_title: document.title, page_path: location.hash || '#home' });
   });
   bar.querySelector('[data-consent="decline"]').addEventListener('click', () => {
     storage.set(KEY, 'denied');
