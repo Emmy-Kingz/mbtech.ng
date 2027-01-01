@@ -82,7 +82,11 @@ export const normalizePhone = (raw) => {
 
 export const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || '').trim());
 
-export const orderRef = () => 'MB-' + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
+export const orderRef = () => {
+  const random = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(random);
+  return 'MB-' + Date.now().toString(36).toUpperCase().slice(-5) + random[0].toString(36).toUpperCase().padStart(7, '0').slice(-7);
+};
 
 export const waLink = (num, text) => `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
 

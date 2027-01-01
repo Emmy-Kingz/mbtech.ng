@@ -367,43 +367,43 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
 /* Small-phone header: retain profile/cart controls without squeezing the logo. */
 @media (max-width: 359px) {
   #navbar > div {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: 8px;
+    padding-right: 8px;
   }
 
   #navbar > div > a {
-    gap: 6px;
-  }
-
-  #navbar > div > a img {
-    width: 36px;
-    height: 36px;
-  }
-
-  #navbar > div > a h1 {
-    font-size: 1rem;
-  }
-
-  #navbar > div > [class~="md:hidden"] {
     gap: 4px;
   }
 
-  #navbar > div > [class~="md:hidden"] .theme-toggle {
-    padding: 6px;
-  }
-
-  #navbar #mobile-profile-bubble {
+  #navbar > div > a img {
     width: 32px;
     height: 32px;
   }
 
+  #navbar > div > a h1 {
+    font-size: 0.875rem;
+  }
+
+  #navbar > div > [class~="md:hidden"] {
+    gap: 3px;
+  }
+
+  #navbar > div > [class~="md:hidden"] .theme-toggle {
+    padding: 5px;
+  }
+
+  #navbar #mobile-profile-bubble {
+    width: 30px;
+    height: 30px;
+  }
+
   #navbar #mobile-cart-badge {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
   }
 
   #navbar [aria-controls="mobile-menu"] {
-    padding: 6px;
+    padding: 5px;
   }
 }
 
