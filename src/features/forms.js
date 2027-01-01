@@ -1,4 +1,4 @@
-import { addDoc, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { addDoc, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from 'firebase/auth';
 import { auth, col, db } from '../lib/firebase.js';
 import { APP_ID, COLLECTIONS, WHATSAPP_NUM } from '../lib/config.js';
@@ -27,12 +27,14 @@ const AUTH_ERRORS = {
 
 async function saveUserProfile(u) {
   if (!u?.uid || !u.email) return;
-  await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', COLLECTIONS.users, u.uid), {
-    email: u.email,
-    name: u.displayName || u.email.split('@')[0],
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  }, { merge: true });
+  const ref = doc(db, 'artifacts', APP_ID, 'public', 'data', COLLECTIONS.users, u.uid);
+  await runTransaction(db, async tx => {
+    const existing = await tx.get(ref);
+    if (!existing.exists()) {
+      tx.set(ref, { email: u.email, name: u.displayName || u.email.split('@')[0],
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    }
+  });
 }
 
 export function setAuthMode(login) {
@@ -71,10 +73,13 @@ export function initForms() {
     if (!getState().authLoginMode && pass.length < 8) return toast('Use a password with at least 8 characters.', 'error');
     await withBusy($('authSubmitBtn'), 'Processing…', async () => {
       try {
-        if (getState().authLoginMode) await signInWithEmailAndPassword(auth, email, pass);
+        if (getState().authLoginMode) {
+          const credential = await signInWithEmailAndPassword(auth, email, pass);
+          await saveUserProfile(credential.user).catch(() => {});
+        }
         else {
           const credential = await createUserWithEmailAndPassword(auth, email, pass);
-          if (name) await saveUserProfile({ uid: credential.user.uid, email: credential.user.email, displayName: name }).catch(() => {});
+          await saveUserProfile({ uid: credential.user.uid, email: credential.user.email, displayName: name }).catch(() => {});
           track('sign_up');
         }
         closeModal('authModal');
@@ -250,3 +255,4 @@ export function clearSelectedGig() {
   $('selectedGigAlert').classList.add('hidden-safely');
   $('tf-opportunity').value = 'General Talent Pool';
 }
+

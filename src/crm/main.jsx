@@ -14,6 +14,7 @@ import { APP_ID } from '../lib/config.js';
 import { isAdminUser, isSuperAdminUser } from '../lib/adminAuth.js';
 import { csvCell, productImageUrl, categoryFallbackImage } from '../lib/utils.js';
 import '../styles/admin.css';
+import CampaignWorkspace from './CampaignWorkspace.jsx';
 
 const appId = APP_ID;
 
@@ -105,7 +106,7 @@ const appId = APP_ID;
                                             <ShieldCheck size={16} className={(order.paymentStatus || order.status) === 'Paid' ? 'text-emerald-500' : 'text-amber-500'}/>
                                             <span className={(order.paymentStatus || order.status) === 'Paid' ? 'text-emerald-600 uppercase' : 'text-amber-600 uppercase'}>{order.paymentStatus || order.status || 'pending'}</span>
                                         </div>
-                                        <button onClick={() => onUpdatePaymentStatus(order.id, (order.paymentStatus || order.status) === 'Paid' ? 'Pending' : 'Paid')} className="text-[10px] font-bold uppercase tracking-wider bg-white px-2 py-1 rounded shadow-sm text-slate-600 hover:text-brand-blue transition-colors">Toggle</button>
+                                        {order.paymentMethod === 'whatsapp' ? <button onClick={() => onUpdatePaymentStatus(order.id, order.paymentStatus === 'Manually Confirmed' ? 'Pending' : 'Manually Confirmed')} className="text-[10px] font-bold uppercase tracking-wider bg-white px-2 py-1 rounded shadow-sm text-slate-600 hover:text-brand-blue transition-colors">Manual confirmation</button> : <span className="text-xs text-slate-600">Verified by payment provider</span>}
                                     </div>
                                 </div>
                             </div>
@@ -195,7 +196,7 @@ const appId = APP_ID;
                                         <div key={order.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                                             <div className="flex justify-between items-start mb-2">
                                                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{order.createdAt?.seconds ? new Date(order.createdAt.seconds*1000).toLocaleDateString() : 'Recent'}</span>
-                                                <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded ${order.status === 'Completed' || order.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{order.status}</span>
+                                                <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded ${(order.fulfillmentStatus || order.status || '').toLowerCase() === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{order.fulfillmentStatus || order.status}</span>
                                             </div>
                                             <p className="font-bold text-slate-800 text-sm mb-1">{(order.items || []).map(i => i.name || i.title).join(', ')}</p>
                                             <p className="text-brand-blue font-extrabold">₦{(order.total || order.totalAmount || 0).toLocaleString()}</p>
@@ -255,6 +256,7 @@ const appId = APP_ID;
             const [activeTab, setActiveTab] = useState('overview');
             const [orders, setOrders] = useState([]);
             const [leads, setLeads] = useState([]);
+            const [registeredUsers, setRegisteredUsers] = useState([]);
             const [allNotes, setAllNotes] = useState([]);
             const [chatFollowups, setChatFollowups] = useState([]);
             const [selectedChatFollowup, setSelectedChatFollowup] = useState(null);
@@ -303,6 +305,9 @@ const appId = APP_ID;
                     setLeads(data);
                 });
 
+                const unsubUsers = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'mbtech_users'), snap => {
+                    setRegisteredUsers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+                }, () => setRegisteredUsers([]));
                 const qNotes = collection(db, 'artifacts', appId, 'public', 'data', 'mbtech_crm_notes');
                 const unsubNotes = onSnapshot(qNotes, (snap) => {
                     const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -318,13 +323,13 @@ const appId = APP_ID;
                     setSelectedChatFollowup((current) => current ? data.find((item) => item.id === current.id) || null : null);
                 });
 
-                return () => { unsubOrders(); unsubLeads(); unsubNotes(); unsubChatFollowups(); };
+                return () => { unsubOrders(); unsubLeads(); unsubNotes(); unsubChatFollowups(); unsubUsers(); };
             }, [hasAdminAccess]);
 
             const customers = useMemo(() => {
                 const map = new Map();
                 chatFollowups.forEach((followup) => {
-                    if (followup.email) map.set(followup.email.toLowerCase(), {
+                    if (followup.email) map.set(followup.email.trim().toLowerCase(), {
                         name: followup.name,
                         email: followup.email,
                         phone: followup.phone,
@@ -333,19 +338,25 @@ const appId = APP_ID;
                     });
                 });
                 leads.forEach(l => { 
-                    if (l.email) map.set(l.email.toLowerCase(), { name: l.name, email: l.email, phone: l.phone, source: 'Connect Lead', date: l.createdAt }); 
+                    if (l.email) map.set(l.email.trim().toLowerCase(), { name: l.name, email: l.email, phone: l.phone, source: 'Connect Lead', date: l.createdAt }); 
                 });
                 orders.forEach(o => {
                     const email = o.email || o.customerEmail;
                     const name = o.userName || o.customerName;
                     const phone = o.contact || o.customerPhone;
                     if (email) {
-                        if (!map.has(email.toLowerCase())) map.set(email.toLowerCase(), { name: name, email: email, phone: phone, source: 'Store Customer', date: o.createdAt });
-                        else map.get(email.toLowerCase()).source = 'Customer & Lead';
+                        if (!map.has(email.trim().toLowerCase())) map.set(email.trim().toLowerCase(), { name: name, email: email, phone: phone, source: 'Store Customer', date: o.createdAt });
+                        else map.get(email.trim().toLowerCase()).source = 'Customer & Lead';
                     }
                 });
+                registeredUsers.forEach(u => {
+                    const key = String(u.email || '').trim().toLowerCase();
+                    if (!key) return;
+                    const existing = map.get(key);
+                    map.set(key, existing ? {...existing, registered: true, name: existing.name || u.name, phone: existing.phone || u.phone} : {name:u.name,email:u.email,phone:u.phone,source:'Registered User',date:u.createdAt,registered:true});
+                });
                 return Array.from(map.values()).sort((a,b) => (b.date?.seconds || 0) - (a.date?.seconds || 0));
-            }, [orders, leads, chatFollowups]);
+            }, [orders, leads, chatFollowups, registeredUsers]);
 
             const filteredCustomers = useMemo(() => {
                 const term = customerSearchTerm.trim().toLowerCase();
@@ -367,7 +378,7 @@ const appId = APP_ID;
                         o.id.toLowerCase().includes(term) || 
                         (o.userName && o.userName.toLowerCase().includes(term)) || 
                         (o.customerName && o.customerName.toLowerCase().includes(term)) || 
-                        (o.email && o.email.toLowerCase().includes(term)) ||
+                        (o.email && o.email.trim().toLowerCase().includes(term)) ||
                         (o.customerEmail && o.customerEmail.toLowerCase().includes(term))
                     );
                 }
@@ -445,18 +456,18 @@ const appId = APP_ID;
             const updateOrderStatus = async (orderId, newStatus) => {
                 try {
                     const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_orders', orderId);
-                    await updateDoc(docRef, { status: newStatus, fulfillmentStatus: newStatus });
+                    await updateDoc(docRef, { fulfillmentStatus: newStatus });
                     showToast(`Order status updated to ${newStatus}`);
-                    setSelectedOrder(prev => prev ? {...prev, status: newStatus, fulfillmentStatus: newStatus} : null);
+                    setSelectedOrder(prev => prev ? {...prev, fulfillmentStatus: newStatus} : null);
                 } catch (e) { showToast(e.message, 'error'); }
             };
             
             const updatePaymentStatus = async (orderId, newStatus) => {
                 try {
                     const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_orders', orderId);
-                    await updateDoc(docRef, { paymentStatus: newStatus, status: newStatus });
+                    await updateDoc(docRef, { paymentStatus: newStatus });
                     showToast(`Payment status updated to ${newStatus}`);
-                    setSelectedOrder(prev => prev ? {...prev, paymentStatus: newStatus, status: newStatus} : null);
+                    setSelectedOrder(prev => prev ? {...prev, paymentStatus: newStatus} : null);
                 } catch (e) { showToast(e.message, 'error'); }
             };
 
@@ -500,7 +511,7 @@ const appId = APP_ID;
             const handleAddNote = async (email, text) => {
                 try {
                     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'mbtech_crm_notes'), {
-                        email: email.toLowerCase(),
+                        email: email.trim().toLowerCase(),
                         text,
                         author: 'Admin',
                         createdAt: serverTimestamp()
@@ -537,7 +548,7 @@ const appId = APP_ID;
                 );
             }
 
-            const revenue = orders.filter(o => (o.status !== 'cancelled' && o.status !== 'Cancelled')).reduce((acc, o) => acc + (o.total || o.totalAmount || 0), 0);
+            const revenue = orders.filter(o => ((o.paymentStatus === 'Paid' || o.paymentStatus === 'Manually Confirmed') && (o.fulfillmentStatus || o.status || '').toLowerCase() !== 'cancelled')).reduce((acc, o) => acc + (o.total || o.totalAmount || 0), 0);
             
             const leadColumns = ['Pending', 'Contacted', 'Converted', 'Lost'];
             const pipelineLeads = leadColumns.reduce((acc, col) => {
@@ -573,11 +584,13 @@ const appId = APP_ID;
                                 <button onClick={() => setActiveTab('chat-followups')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'chat-followups' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><MessageSquare size={20}/> <span className="hidden sm:block md:block">Chat Follow-ups</span>{chatFollowups.filter(f => f.status === 'New').length > 0 && <span className="ml-auto bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center">{chatFollowups.filter(f => f.status === 'New').length}</span>}</button>
                                 <button onClick={() => setActiveTab('orders')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'orders' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><ShoppingBag size={20}/> <span className="hidden sm:block md:block">Sales / Orders</span></button>
                                 <button onClick={() => setActiveTab('customers')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'customers' ? 'bg-brand-blue text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:bg-slate-50'}`}><Users size={20}/> <span className="hidden sm:block md:block">Customers</span></button>
+                                <button onClick={() => setActiveTab('campaigns')} className={`snap-start whitespace-nowrap flex-1 md:w-full flex justify-center md:justify-start items-center gap-3 px-4 py-3.5 rounded-xl font-bold transition-all ${activeTab === 'campaigns' ? 'bg-brand-blue text-white shadow-md' : 'text-slate-600 hover:bg-slate-50'}`} aria-label="Email campaigns"><Mail size={20}/> <span className="hidden sm:block md:block">Email campaigns</span></button>
                             </div>
                         </aside>
 
                         <main className="flex-1 min-w-0 pb-12">
                             {/* OVERVIEW TAB */}
+                            {activeTab === 'campaigns' && <CampaignWorkspace />}
                             {activeTab === 'overview' && (
                                 <div className="space-y-6 animate-in fade-in">
                                     <h2 className="text-3xl font-extrabold text-slate-900 mb-6">CRM Dashboard</h2>
@@ -753,7 +766,7 @@ const appId = APP_ID;
                                                 <thead><tr className="bg-slate-50 text-slate-500 text-[10px] uppercase tracking-widest border-b border-slate-200"><th className="p-6 font-bold">Order ID & Date</th><th className="p-6 font-bold">Customer</th><th className="p-6 font-bold">Amount & Payment</th><th className="p-6 font-bold">Fulfillment</th><th className="p-6 font-bold text-right">Action</th></tr></thead>
                                                 <tbody className="divide-y divide-slate-100">
                                                     {paginatedOrders.map(order => {
-                                                        const stat = order.status || order.fulfillmentStatus || 'pending';
+                                                        const stat = order.fulfillmentStatus || order.status || 'pending';
                                                         return (
                                                         <tr key={order.id} className="hover:bg-slate-50 transition-colors">
                                                             <td className="p-6"><p className="font-bold text-slate-900 text-sm">#{order.id.slice(-6).toUpperCase()}</p><p className="text-xs text-slate-500 mt-1 flex items-center gap-1"><Clock size={12}/> {order.createdAt?.seconds ? new Date(order.createdAt.seconds*1000).toLocaleDateString() : 'Recent'}</p></td>

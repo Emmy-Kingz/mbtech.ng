@@ -21,6 +21,7 @@ export function load(key) {
     col(COLLECTIONS[KEY_TO_COL[key]]),
     (snap) => {
       let data = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (key === 'courses' || key === 'products') data = data.filter(p => p.published !== false);
       if (key === 'updates' || key === 'events') {
         data.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
         if (key === 'updates') data = data.filter((p) => p.published !== false).map((p) => ({ ...p, date: formatDate(p.createdAt) }));
@@ -348,3 +349,4 @@ subscribe(() => {
   const open = document.querySelector('#storeModal.active #sm-action-btn');
   if (open) paintModalCartBtn(open.dataset.id);
 });
+

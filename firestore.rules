@@ -19,6 +19,10 @@ service cloud.firestore {
       );
     }
 
+    function isEmailWorker() {
+      return isRealUser() && exists(/databases/$(database)/documents/emailWorkers/$(request.auth.uid));
+    }
+
     function isSuperAdmin() {
       return isRealUser() && (
         request.auth.token.get('superadmin', false) == true ||
@@ -34,6 +38,10 @@ service cloud.firestore {
     match /admins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;   // lets the admin UI confirm its own role
       allow list, write: if false;
+    }
+
+    match /emailWorkers/{uid} {
+      allow read, write: if false;
     }
 
     match /superadmins/{uid} {
@@ -71,7 +79,13 @@ service cloud.firestore {
           && request.resource.data.status in ['Awaiting Payment','Pending WhatsApp']
           && request.resource.data.createdAt == request.time;
         allow get, list: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
-        allow update: if isAdmin();
+        allow update: if isAdmin() && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fulfillmentStatus'])
+            && request.resource.data.fulfillmentStatus in ['Pending','Processing','Completed','Cancelled'])
+          || (resource.data.paymentMethod == 'whatsapp'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentStatus'])
+            && request.resource.data.paymentStatus in ['Pending','Manually Confirmed'])
+        );
         allow delete: if isSuperAdmin();
       }
 
@@ -135,6 +149,52 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Email job content is restricted to predefined campaign types and catalogue references.
+      // Admins queue/cancel; the separate worker can only claim and record outcomes.
+      match /mbtech_email_jobs/{id} {
+        allow read: if isAdmin() || isEmailWorker();
+        allow create: if isAdmin()
+          && onlyKeys(['type','sourceId','title','status','createdAt'])
+          && hasKeys(['type','sourceId','title','status','createdAt'])
+          && request.resource.data.type in ['new-year','welcome-existing','welcome-new','store','courses','info','events','digest']
+          && str(request.resource.data.title,1,120)
+          && str(request.resource.data.sourceId,0,128)
+          && request.resource.data.sourceId.matches('^[A-Za-z0-9_-]*$')
+          && request.resource.data.status == 'queued'
+          && request.resource.data.createdAt == request.time;
+        allow update: if (
+          isAdmin() && resource.data.status == 'queued'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+          && request.resource.data.updatedAt == request.time
+        ) || (
+          isEmailWorker()
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','brevoCampaignId'])
+          && ((resource.data.status == 'queued' && request.resource.data.status == 'processing'
+                && !('brevoCampaignId' in request.resource.data))
+            || (resource.data.status == 'processing' && request.resource.data.status == 'skipped'
+                && !('brevoCampaignId' in request.resource.data))
+            || (resource.data.status == 'processing' && request.resource.data.status == 'drafted'
+                && request.resource.data.brevoCampaignId is int && request.resource.data.brevoCampaignId > 0))
+        );
+        allow delete: if false;
+      }
+
+      // A limited provider snapshot, never authoritative marketing permission.
+      match /mbtech_brevo_contacts/{id} {
+        allow read: if isAdmin();
+        allow create, update: if isEmailWorker()
+          && onlyKeys(['email','brevoId','listId','suppressed','syncedAt'])
+          && hasKeys(['email','brevoId','listId','suppressed','syncedAt'])
+          && str(request.resource.data.email,5,254)
+          && request.resource.data.brevoId is int && request.resource.data.brevoId > 0
+          && request.resource.data.listId is int && request.resource.data.listId > 0
+          && request.resource.data.suppressed is bool
+          && request.resource.data.syncedAt == request.time;
+        allow delete: if false;
+      }
+
       // ---------- internal CRM notes ----------
       match /mbtech_crm_notes/{id} { allow read, write: if isAdmin(); }
     }
@@ -143,3 +203,4 @@ service cloud.firestore {
     match /{document=**} { allow read, write: if false; }
   }
 }
+

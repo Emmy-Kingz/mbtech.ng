@@ -103,6 +103,15 @@ function initCounters() {
 if (!liteMode) idle(() => { void ensureAssistant(); });
 initActions();
 initForms();
+// A verified Brevo hosted DOI form is the only public marketing enrolment path.
+const newsletter = document.getElementById('newsletter-link');
+try {
+  const form = new URL(import.meta.env.VITE_BREVO_SIGNUP_URL || '');
+  if (form.protocol === 'https:' && (form.hostname === 'sibforms.com' || form.hostname.endsWith('.sibforms.com')) && !form.username && !form.password && newsletter) {
+    newsletter.href = form.href;
+    newsletter.removeAttribute('hidden');
+  }
+} catch { /* no public form configured */ }
 initProfile();
 if (!liteMode) initPwaExperience();
 setAuthMode(true);
@@ -125,3 +134,4 @@ if (!liteMode) {
   initCounters();
   registerSW({ immediate: true });
 }
+
