@@ -8,8 +8,8 @@ export function makeDraft(job, source, config) {
   return { name: 'MBTECH:' + job.id, subject: content.subject, sender: { name: 'MBTECH NG', email: config.sender }, recipients: { listIds: [config.listId] }, htmlContent: renderCampaign(content) };
 }
 
-// This deliberately supports ONLY campaign draft creation and contact reads.
-// No transactional or marketing send routes exist in this client.
+// This client supports campaign drafts, contact reads, DOI requests and opt-in-list removal.
+// No transactional email or marketing campaign send routes exist here.
 export function brevoClient(key, fetcher = fetch) {
   if (!key) throw new Error('BREVO_API_KEY missing');
   async function request(path, method = 'GET', body) {
@@ -23,6 +23,8 @@ export function brevoClient(key, fetcher = fetch) {
   return {
     createDraft: payload => request('/emailCampaigns', 'POST', payload),
     listContacts: (listId, offset) => request(`/contacts/lists/${listId}/contacts?limit=100&offset=${offset}`),
+    createDoiContact: payload => request('/contacts/doubleOptinConfirmation', 'POST', payload),
+    removeFromList: (listId, email) => request(`/contacts/lists/${listId}/contacts/remove`, 'POST', {emails:[email]}),
   };
 }
 export function contactSnapshot(contact, listId) {

@@ -188,7 +188,12 @@ export function initForms() {
     const skill = raw === 'Other' ? val('tf-custom-skill') : raw;
     await withBusy(e.target.querySelector('button[type="submit"]'), 'Submitting…', async () => {
       try {
-        await addDoc(col(COLLECTIONS.leads), { type: 'talent', name, email, phone, status: val('tf-status'), skill, opportunity: val('tf-opportunity'), createdAt: serverTimestamp() });
+        const marketingOptIn = e.target.querySelector('[name="marketingOptIn"]')?.checked === true;
+        await addDoc(col(COLLECTIONS.leads), {
+          type: 'talent', name, email, phone, status: val('tf-status'), skill, opportunity: val('tf-opportunity'),
+          ...(marketingOptIn ? { marketingOptIn: true, marketingConsentAt: serverTimestamp(), marketingConsentSource: 'talent-form' } : {}),
+          createdAt: serverTimestamp(),
+        });
         track('generate_lead', { lead_type: 'talent' });
         openModal('successModal');
         e.target.reset();
@@ -218,6 +223,7 @@ export function initForms() {
 
     await withBusy(e.target.querySelector('button[type="submit"]'), 'Sending…', async () => {
       try {
+        const marketingOptIn = f.get('marketingOptIn') === 'on';
         await addDoc(col(COLLECTIONS.leads), {
           type: 'contact',
           name,
@@ -225,6 +231,7 @@ export function initForms() {
           subject,
           message,
           status: 'Pending',
+          ...(marketingOptIn ? { marketingOptIn: true, marketingConsentAt: serverTimestamp(), marketingConsentSource: 'contact-form' } : {}),
           createdAt: serverTimestamp(),
         });
       } catch (err) {

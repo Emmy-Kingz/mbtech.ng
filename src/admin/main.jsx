@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client';
 import Papa from 'papaparse';
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { queuePublication } from '../lib/campaignQueue.js';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID } from '../lib/config.js';
 import { isAdminUser } from '../lib/adminAuth.js';
@@ -395,7 +395,19 @@ const appId = APP_ID;
                         'gigs': 'mbtech_gigs'
                     };
                     try {
-                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', map[tabName], id));
+                        const record = tabName === 'connect' ? data.connect.find(item => item.id === id) : null;
+                        const ref = doc(db, 'artifacts', appId, 'public', 'data', map[tabName], id);
+                        if (record?.marketingOptIn === true && record.email) {
+                            const batch = writeBatch(db);
+                            batch.set(doc(collection(db, 'artifacts', appId, 'public', 'data', 'mbtech_email_jobs')), {
+                                type: 'contact-remove', sourceId: id, targetEmail: record.email.trim().toLowerCase(),
+                                title: 'Remove deleted lead from opt-in list', status: 'queued', createdAt: serverTimestamp(),
+                            });
+                            batch.delete(ref);
+                            await batch.commit();
+                        } else {
+                            await deleteDoc(ref);
+                        }
                         showToast('Item deleted successfully.');
                     } catch (error) {
                         showToast(error.message, 'error');
@@ -1371,6 +1383,7 @@ const appId = APP_ID;
                                     <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Phone</p><p className="mt-1 font-bold text-slate-900">{selectedLead.phone || 'Not provided'}</p></div>
                                     <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Status</p><p className="mt-1 font-bold text-slate-900">{selectedLead.status || 'Pending'}</p></div>
                                     <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Interest</p><p className="mt-1 font-bold text-slate-900">{selectedLead.opportunity || selectedLead.skill || selectedLead.subject || 'General inquiry'}</p></div>
+                                    <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Brevo marketing consent</p><p className="mt-1 font-bold text-slate-900">{selectedLead.marketingOptIn === true ? `Opted in · ${selectedLead.marketingConsentSource || 'recorded consent'}` : 'Not recorded · stays out of Brevo'}</p></div>
                                 </div>
                                 {(selectedLead.message || selectedLead.enquiry) && <div className="rounded-xl border border-slate-200 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Message</p><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{selectedLead.message || selectedLead.enquiry}</p></div>}
                                 <div className="flex justify-end border-t border-slate-100 pt-4"><button type="button" onClick={() => setSelectedLead(null)} className="rounded-xl bg-slate-100 px-5 py-3 font-bold text-slate-700 hover:bg-slate-200">Close</button></div>

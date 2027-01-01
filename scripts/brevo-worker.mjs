@@ -1,4 +1,5 @@
 import { makeDraft, sourceCollections, brevoClient, contactSnapshot } from './brevo-core.mjs';
+import { createHash } from 'node:crypto';
 
 const env = process.env;
 const mode = env.BREVO_MODE || 'dry-run';
@@ -9,18 +10,18 @@ for (const name of ['BREVO_API_KEY','BREVO_SENDER_EMAIL','BREVO_OPTIN_LIST_ID','
 }
 const { initializeApp, deleteApp } = await import('firebase/app');
 const { getAuth, signInWithEmailAndPassword, signOut } = await import('firebase/auth');
-const { getFirestore, collection, doc, getDoc, getDocs, query, limit, where, updateDoc, setDoc, runTransaction, serverTimestamp, terminate } = await import('firebase/firestore');
+const { getFirestore, collection, doc, getDoc, getDocs, query, limit, where, startAfter, updateDoc, deleteDoc, setDoc, runTransaction, serverTimestamp, terminate } = await import('firebase/firestore');
 const config = {sender:env.BREVO_SENDER_EMAIL,listId:Number(env.BREVO_OPTIN_LIST_ID)};
 if (!Number.isSafeInteger(config.listId) || config.listId < 1) throw new Error('Invalid opt-in list');
 const app = initializeApp({apiKey:env.FIREBASE_WEB_API_KEY,projectId:env.FIREBASE_PROJECT_ID,authDomain:env.FIREBASE_PROJECT_ID+'.firebaseapp.com'});
 const auth = getAuth(app), db = getFirestore(app);
 const base = 'artifacts/mbtech-public-store/public/data/';
 const client = brevoClient(env.BREVO_API_KEY);
-let failures = 0, drafted = 0, synced = 0;
+let failures = 0, drafted = 0, synced = 0, doiRequested = 0, removed = 0;
 try {
   await signInWithEmailAndPassword(auth,env.FIREBASE_WORKER_EMAIL,env.FIREBASE_WORKER_PASSWORD);
-  // Contacts are copied ONLY from a dedicated double-opt-in list; MBTECH registrations
-  // and guest enquiries never silently become subscribers. This snapshot is not a send authority.
+  // Mirror the existing confirmed Brevo list for CRM display. This is not send authority.
+  const confirmedEmails = new Set();
   for (let offset=0;offset<2000;offset+=100) {
     const page=await client.listContacts(config.listId,offset);
     if (!Array.isArray(page.contacts)) throw new Error('Unexpected Brevo contact response');
@@ -28,9 +29,44 @@ try {
       const row=contactSnapshot(contact,config.listId);
       if(!row) continue;
       await setDoc(doc(db,base+'mbtech_brevo_contacts',String(row.brevoId)),{...row,syncedAt:serverTimestamp()});
+      if(!row.suppressed) confirmedEmails.add(row.email);
       synced++;
     }
     if(page.contacts.length<100) break;
+  }
+
+  // Historical lead records are eligible only when they contain affirmative consent
+  // metadata. Legacy records without this evidence are deliberately excluded.
+  let consentCursor;
+  for(let page=0;page<20;page++) {
+    const constraints=[where('marketingOptIn','==',true),...(consentCursor?[startAfter(consentCursor)]:[]),limit(100)];
+    const consentedLeads=await getDocs(query(collection(db,base+'mbtech_connect_leads'),...constraints));
+    for(const leadDoc of consentedLeads.docs) {
+    const lead=leadDoc.data();
+    const email=String(lead.email||'').trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !lead.marketingConsentAt || !['contact-form','talent-form'].includes(lead.marketingConsentSource)) continue;
+    const emailHash=createHash('sha256').update(email).digest('hex');
+    const existing=await getDocs(query(collection(db,base+'mbtech_brevo_sync'),where('emailHash','==',emailHash),limit(1)));
+    if(existing.size || confirmedEmails.has(email)) continue;
+    const templateId=Number(env.BREVO_DOI_TEMPLATE_ID);
+    const redirectUrl=env.BREVO_DOI_REDIRECT_URL;
+    if(!Number.isSafeInteger(templateId) || templateId<1 || !/^https:\/\//i.test(redirectUrl||'')) {
+      throw new Error('Double opt-in template configuration missing');
+    }
+    const syncRef=doc(db,base+'mbtech_brevo_sync',leadDoc.id);
+    await setDoc(syncRef,{emailHash,status:'processing',updatedAt:serverTimestamp()});
+    await client.createDoiContact({
+      email,
+      includeListIds:[config.listId],
+      redirectionUrl:redirectUrl,
+      templateId,
+      attributes:lead.name ? {FNAME:String(lead.name).slice(0,100)} : {},
+    });
+    await updateDoc(syncRef,{status:'doi_requested',updatedAt:serverTimestamp()});
+    doiRequested++;
+    }
+    if(consentedLeads.size<100) break;
+    consentCursor=consentedLeads.docs.at(-1);
   }
   // Claim before calling the external API. Ambiguous failures stay "processing"
   // and require manual reconciliation instead of creating duplicate campaigns.
@@ -45,6 +81,19 @@ try {
         return true;
       });
       if(!claimed)continue;
+      if(job.type==='contact-remove') {
+        const email=String(job.targetEmail||'').trim().toLowerCase();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          await updateDoc(snapshot.ref,{status:'skipped',updatedAt:serverTimestamp()});
+          continue;
+        }
+        if(confirmedEmails.has(email)) await client.removeFromList(config.listId,email);
+        const mirrored=await getDocs(query(collection(db,base+'mbtech_brevo_contacts'),where('email','==',email),limit(100)));
+        for(const contact of mirrored.docs) await deleteDoc(contact.ref);
+        await updateDoc(snapshot.ref,{status:'removed',updatedAt:serverTimestamp()});
+        removed++;
+        continue;
+      }
       let source;
       if(sourceCollections[job.type] && job.sourceId) {
         const item=await getDoc(doc(db,base+sourceCollections[job.type],job.sourceId));
@@ -62,7 +111,7 @@ try {
       console.error('A draft job needs manual reconciliation.');
     }
   }
-  console.log(JSON.stringify({drafted,synced,failures,mode}));
+  console.log(JSON.stringify({drafted,synced,doiRequested,removed,failures,mode}));
   if(failures)process.exitCode=1;
 } catch {
   console.error('Brevo worker stopped; check configuration and provider access. No sends are supported.');

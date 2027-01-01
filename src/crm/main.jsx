@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
             Trash2, MessageSquare, Inbox, Send, AlertCircle
         } from 'lucide-react';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
-import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID } from '../lib/config.js';
 import { isAdminUser, isSuperAdminUser } from '../lib/adminAuth.js';
@@ -525,7 +525,18 @@ const appId = APP_ID;
             const deleteLead = async (lead) => {
                 if (!window.confirm(`Permanently delete the lead for ${lead.name || lead.email || 'this contact'} from Firebase and the CRM?`)) return;
                 try {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_connect_leads', lead.id));
+                    const leadRef = doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_connect_leads', lead.id);
+                    if (lead.marketingOptIn === true && lead.email) {
+                        const batch = writeBatch(db);
+                        batch.set(doc(collection(db, 'artifacts', appId, 'public', 'data', 'mbtech_email_jobs')), {
+                            type: 'contact-remove', sourceId: lead.id, targetEmail: lead.email.trim().toLowerCase(),
+                            title: 'Remove deleted lead from opt-in list', status: 'queued', createdAt: serverTimestamp(),
+                        });
+                        batch.delete(leadRef);
+                        await batch.commit();
+                    } else {
+                        await deleteDoc(leadRef);
+                    }
                     showToast('Lead deleted from Firebase and CRM');
                 } catch(e) { showToast(e.message, 'error'); }
             };
@@ -681,6 +692,7 @@ const appId = APP_ID;
                                                             <p className="text-xs text-slate-500 mb-3 truncate">{lead.opportunity || lead.skill || 'General Inquiry'}</p>
                                                             {lead.email && <a href={`mailto:${lead.email}`} onClick={event => event.stopPropagation()} className="block text-xs font-medium text-brand-blue hover:underline truncate">{lead.email}</a>}
                                                             {lead.phone && <a href={`tel:${lead.phone}`} onClick={event => event.stopPropagation()} className="block text-xs text-slate-500 mt-1">{lead.phone}</a>}
+                                                            <p className={`mt-2 text-[10px] font-bold uppercase tracking-wider ${lead.marketingOptIn === true ? 'text-emerald-700' : 'text-slate-400'}`}>{lead.marketingOptIn === true ? 'Brevo consent recorded' : 'No Brevo consent'}</p>
                                                             <select 
                                                                 value={col} 
                                                                 onChange={(e) => updateLeadStatus(lead.id, e.target.value)}
