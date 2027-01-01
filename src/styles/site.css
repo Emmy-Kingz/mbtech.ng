@@ -385,7 +385,7 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust
   }
 
   #navbar > div > [class~="md:hidden"] {
-    gap: 6px;
+    gap: 4px;
   }
 
   #navbar > div > [class~="md:hidden"] .theme-toggle {
