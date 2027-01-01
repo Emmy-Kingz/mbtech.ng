@@ -1,4 +1,4 @@
-import { GA_ID, FB_PIXEL_ID, GOOGLE_SITE_VERIFICATION, BING_SITE_VERIFICATION } from './config.js';
+import { GTM_ID, FB_PIXEL_ID, GOOGLE_SITE_VERIFICATION, BING_SITE_VERIFICATION } from './config.js';
 import { storage } from './utils.js';
 
 // NDPA (Nigeria Data Protection Act 2023) / GDPR-style consent: trackers only load AFTER opt-in.
@@ -60,18 +60,13 @@ function loadTrackers() {
     ad_user_data: 'granted',
     ad_personalization: 'granted',
   });
-  if (GA_ID) {
+  if (GTM_ID) {
+    // Load Tag Manager only after consent; its Google tag owns GA4 measurement.
+    window.gtag('js', new Date());
     const s = document.createElement('script');
     s.async = true;
-    s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+    s.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`;
     document.head.appendChild(s);
-    window.gtag('js', new Date());
-    window.gtag('config', GA_ID, {
-      anonymize_ip: true,
-      send_page_view: false,
-      allow_google_signals: true,
-      allow_ad_personalization_signals: true,
-    });
   }
   if (FB_PIXEL_ID) {
     !(function (f, b, e, v, n, t, s) {
