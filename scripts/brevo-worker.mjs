@@ -44,7 +44,7 @@ try {
     for(const leadDoc of consentedLeads.docs) {
     const lead=leadDoc.data();
     const email=String(lead.email||'').trim().toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !lead.marketingConsentAt || !['contact-form','talent-form'].includes(lead.marketingConsentSource)) continue;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !lead.marketingConsentAt || !['contact-form','talent-form','legacy-verified'].includes(lead.marketingConsentSource)) continue;
     const emailHash=createHash('sha256').update(email).digest('hex');
     const existing=await getDocs(query(collection(db,base+'mbtech_brevo_sync'),where('emailHash','==',emailHash),limit(1)));
     if(existing.size || confirmedEmails.has(email)) continue;

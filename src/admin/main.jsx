@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client';
 import Papa from 'papaparse';
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { queuePublication } from '../lib/campaignQueue.js';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch, Timestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase.js';
 import { APP_ID } from '../lib/config.js';
 import { isAdminUser } from '../lib/adminAuth.js';
@@ -158,6 +158,10 @@ const appId = APP_ID;
             const [isGigModalOpen, setGigModalOpen] = useState(false);
             const [isSettingsModalOpen, setSettingsModalOpen] = useState(false);
             const [selectedLead, setSelectedLead] = useState(null);
+            const [isConsentModalOpen, setConsentModalOpen] = useState(false);
+            const [consentDate, setConsentDate] = useState('');
+            const [consentEvidence, setConsentEvidence] = useState('');
+            const [consentNote, setConsentNote] = useState('');
             const [storeImageSource, setStoreImageSource] = useState('shortcut');
 
             // Refs for CSV uploads
@@ -419,6 +423,28 @@ const appId = APP_ID;
                 try {
                     await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_connect_leads', leadId), { status });
                     showToast(`Lead moved to ${status}`);
+                } catch (error) {
+                    showToast(error.message, 'error');
+                }
+            };
+
+            const handleVerifyLegacyConsent = async (event) => {
+                event.preventDefault();
+                if (!selectedLead?.email || !consentDate || !consentEvidence) return showToast('Add the consent date and evidence type.', 'error');
+                if (consentNote.trim().length < 5) return showToast('Describe where the consent record can be verified.', 'error');
+                const date = new Date(`${consentDate}T00:00:00.000Z`);
+                if (!Number.isFinite(date.getTime()) || date.getTime() > Date.now()) return showToast('Enter a valid consent date that is not in the future.', 'error');
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mbtech_connect_leads', selectedLead.id), {
+                        marketingOptIn: true,
+                        marketingConsentAt: Timestamp.fromDate(date),
+                        marketingConsentSource: 'legacy-verified',
+                        marketingConsentEvidence: `${consentEvidence}: ${consentNote.trim()}`,
+                        marketingConsentVerifiedBy: auth.currentUser?.email || 'authorized administrator',
+                    });
+                    setConsentModalOpen(false);
+                    setConsentDate(''); setConsentEvidence(''); setConsentNote('');
+                    showToast('Verified consent recorded. The worker will request Brevo double opt-in.');
                 } catch (error) {
                     showToast(error.message, 'error');
                 }
@@ -1385,10 +1411,24 @@ const appId = APP_ID;
                                     <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Interest</p><p className="mt-1 font-bold text-slate-900">{selectedLead.opportunity || selectedLead.skill || selectedLead.subject || 'General inquiry'}</p></div>
                                     <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Brevo marketing consent</p><p className="mt-1 font-bold text-slate-900">{selectedLead.marketingOptIn === true ? `Opted in · ${selectedLead.marketingConsentSource || 'recorded consent'}` : 'Not recorded · stays out of Brevo'}</p></div>
                                 </div>
+                                {selectedLead.marketingOptIn === true && selectedLead.marketingConsentEvidence && <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-emerald-800">Consent evidence</p><p className="mt-1 text-sm text-emerald-900">{selectedLead.marketingConsentEvidence}</p></div>}
                                 {(selectedLead.message || selectedLead.enquiry) && <div className="rounded-xl border border-slate-200 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Message</p><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{selectedLead.message || selectedLead.enquiry}</p></div>}
-                                <div className="flex justify-end border-t border-slate-100 pt-4"><button type="button" onClick={() => setSelectedLead(null)} className="rounded-xl bg-slate-100 px-5 py-3 font-bold text-slate-700 hover:bg-slate-200">Close</button></div>
+                                <div className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2 border-t border-slate-100 pt-4">
+                                    {selectedLead.marketingOptIn !== true && selectedLead.email && <button type="button" onClick={() => setConsentModalOpen(true)} className="rounded-xl border border-brand-blue/20 bg-brand-blue/5 px-4 py-3 text-sm font-bold text-brand-blue hover:bg-brand-blue/10">Record verified prior consent</button>}
+                                    <button type="button" onClick={() => setSelectedLead(null)} className="rounded-xl bg-slate-100 px-5 py-3 font-bold text-slate-700 hover:bg-slate-200">Close</button>
+                                </div>
                             </div>
                         )}
+                    </Modal>
+
+                    <Modal isOpen={isConsentModalOpen} onClose={() => setConsentModalOpen(false)} title="Verify prior marketing consent">
+                        <form onSubmit={handleVerifyLegacyConsent} className="space-y-4">
+                            <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Use this only when you have a real, reviewable record that this person agreed to marketing email. This records the evidence and sends the contact through Brevo double opt-in; it does not add them as confirmed.</p>
+                            <label className="block text-sm font-bold text-slate-700">Date consent was given<input type="date" required max={new Date().toISOString().slice(0,10)} value={consentDate} onChange={event => setConsentDate(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-medium"/></label>
+                            <label className="block text-sm font-bold text-slate-700">Evidence type<select required value={consentEvidence} onChange={event => setConsentEvidence(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-medium"><option value="">Select evidence type</option><option value="Recorded email consent">Recorded email consent</option><option value="Signed consent form">Signed consent form</option><option value="Verified website opt-in">Verified website opt-in</option><option value="Other written record">Other written record</option></select></label>
+                            <label className="block text-sm font-bold text-slate-700">Where can the record be verified?<textarea required minLength={5} maxLength={300} value={consentNote} onChange={event => setConsentNote(event.target.value)} placeholder="For example: CRM note or dated form reference" className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-medium" rows={3}/></label>
+                            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setConsentModalOpen(false)} className="rounded-xl bg-slate-100 px-4 py-3 font-bold text-slate-700">Cancel</button><button type="submit" className="rounded-xl bg-brand-blue px-5 py-3 font-bold text-white">Record consent</button></div>
+                        </form>
                     </Modal>
 
                     {/* Toasts */}
