@@ -6,9 +6,9 @@ The `main` branch is the supported production line. Security fixes should be app
 
 | Branch | Status |
 |---|---|
-| `main` | Supported and deployed |
-| `live-backup` in the live repository | Rollback reference |
-| Older branches and archived commits | Unsupported |
+| `main` | Supported source branch |
+| `gh-pages` | Generated static deployment output; do not edit directly |
+| Temporary feature branches | Remove after their changes are merged or discarded |
 
 ## Reporting a Vulnerability
 
@@ -153,6 +153,23 @@ After creating/removing an admin, verify:
 4. Custom claims are refreshed where used.
 5. The account can sign in but receives no extra access beyond the rules.
 
+## Brevo Worker Security
+
+The Brevo worker runs from GitHub Actions on `main` only, on its schedule or by manual dispatch, and is gated by the `BREVO_DRAFTS_ENABLED` repository variable. It does not run on pull requests. Its workflow has `contents: read` permission and provides provider/Firebase credentials only to the worker step.
+
+Operational controls:
+
+- Keep `BREVO_API_KEY` in GitHub Actions Secrets; never place it in source, repository variables, workflow logs, or browser code.
+- Keep the key restricted to the worker’s required contact and campaign-draft permissions. The worker does not send campaigns.
+- Firebase worker credentials must belong to the dedicated restricted worker account, not an administrator.
+- Worker logs must not contain API keys, email addresses, contact records, or raw provider responses.
+- The worker applies double opt-in only to leads with explicit, validated consent metadata. The Firestore contact mirror is not evidence of consent.
+- Review queued jobs, failed runs, and manual reconciliation before retrying ambiguous jobs.
+
+Brevo API IP blocking is currently disabled because GitHub-hosted runners use changing egress addresses. This allows the worker to connect without repeatedly approving each new runner IP, but removes Brevo’s source-IP gate. The compensating controls are the restricted API key, encrypted GitHub Secrets, a `main`-only workflow, minimal workflow permissions, secret exposure only in the worker step, and sanitized logs. Re-enable IP blocking if the worker moves to a stable egress IP. GitHub’s broad hosted-runner ranges require ongoing maintenance and are not a narrow source allowlist.
+
+SMTP is not a fallback for CRM sync, contact management, or campaign draft operations. SMTP keys are only for email sending and should be separately scoped and protected.
+
 ## Secrets and Configuration
 
 Never commit:
@@ -160,6 +177,7 @@ Never commit:
 - Firebase service-account JSON.
 - Google Application Default Credential files.
 - Paystack secret keys.
+- Brevo API keys.
 - Private API keys or signing secrets.
 - OAuth client secrets.
 - Session cookies or bearer tokens.
