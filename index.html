@@ -88,10 +88,10 @@
       })();
     </script>
     <link rel="preconnect" href="https://js.paystack.co" crossorigin>
-  <script type="module" crossorigin src="/assets/main-DtLld6EF.js"></script>
+  <script type="module" crossorigin src="/assets/main-Odnfn1Fn.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/firebase-CinL36nW.js">
   <link rel="modulepreload" crossorigin href="/assets/adminAuth-D2aZq5rH.js">
-  <link rel="stylesheet" crossorigin href="/assets/main-DyKfuLRX.css">
+  <link rel="stylesheet" crossorigin href="/assets/main-2NUSqxKT.css">
 <link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
     <a href="#app-root" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-brand-blue focus:font-bold focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg">Skip to content</a>
@@ -595,8 +595,22 @@
                         <label>Area in Lagos
                             <input id="sq-area" required minlength="2" maxlength="80" placeholder="e.g. Ikorodu" class="mt-1.5 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base font-medium text-slate-900 focus:ring-2 focus:ring-brand-green">
                         </label>
-                        <label>Appliances and backup time
-                            <textarea id="sq-load" required minlength="3" maxlength="500" rows="2" placeholder="e.g. 2 fans, lights and a fridge for 6 hours" class="mt-1.5 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base font-medium text-slate-900 focus:ring-2 focus:ring-brand-green"></textarea>
+                        <fieldset class="min-w-0">
+                            <legend class="mb-2">What should the system power? <span class="font-medium text-slate-600">(select all that apply)</span></legend>
+                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 font-medium"><input type="checkbox" name="sq-appliance" value="Lights" class="h-4 w-4 accent-emerald-700"> Lights</label>
+                                <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 font-medium"><input type="checkbox" name="sq-appliance" value="Fans" class="h-4 w-4 accent-emerald-700"> Fans</label>
+                                <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 font-medium"><input type="checkbox" name="sq-appliance" value="Television" class="h-4 w-4 accent-emerald-700"> Television</label>
+                                <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 font-medium"><input type="checkbox" name="sq-appliance" value="Fridge or freezer" class="h-4 w-4 accent-emerald-700"> Fridge / freezer</label>
+                                <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 font-medium"><input type="checkbox" name="sq-appliance" value="Air conditioner" class="h-4 w-4 accent-emerald-700"> Air conditioner</label>
+                                <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 font-medium"><input type="checkbox" name="sq-appliance" value="Water pump" class="h-4 w-4 accent-emerald-700"> Water pump</label>
+                                <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 font-medium"><input type="checkbox" name="sq-appliance" value="Kitchen appliances" class="h-4 w-4 accent-emerald-700"> Kitchen appliances</label>
+                                <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 font-medium"><input type="checkbox" name="sq-appliance" value="Office equipment" class="h-4 w-4 accent-emerald-700"> Office equipment</label>
+                                <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 font-medium"><input type="checkbox" name="sq-appliance" value="Other" class="h-4 w-4 accent-emerald-700"> Other</label>
+                            </div>
+                        </fieldset>
+                        <label>Desired backup time or extra details <span class="font-medium text-slate-600">(optional)</span>
+                            <textarea id="sq-load" maxlength="500" rows="2" placeholder="e.g. 6 hours, or list another appliance" class="mt-1.5 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base font-medium text-slate-900 focus:ring-2 focus:ring-brand-green"></textarea>
                         </label>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <label class="min-w-0">Full name<input id="sq-name" autocomplete="name" required minlength="2" maxlength="100" class="mt-1.5 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base font-medium text-slate-900 focus:ring-2 focus:ring-brand-green"></label>
