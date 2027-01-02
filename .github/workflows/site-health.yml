@@ -25,9 +25,10 @@ jobs:
           curl --fail --silent --show-error --location \
             "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${HEALTHCHECK_SHA}/scripts/site-healthcheck.mjs" \
             --output "${RUNNER_TEMP}/site-healthcheck.mjs"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Check production endpoints
         run: node "${RUNNER_TEMP}/site-healthcheck.mjs"
         env:
