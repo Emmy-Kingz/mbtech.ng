@@ -7,6 +7,7 @@ import { loadProfile } from './profile.js';
 const TITLES = {
   home: 'MBTECH NG | Tech Academy, Gadgets Store & Solar Solutions in Nigeria',
   courses: 'Tech Academy Courses | MBTECH NG',
+  solar: 'Request a Solar Quote in Lagos | MBTECH NG',
   store: 'Gadgets & Solar Store | MBTECH NG',
   connect: 'Talent Network, Internships & Gigs | MBTECH NG',
   info: 'News, Events & Insights | MBTECH NG',
@@ -15,6 +16,7 @@ const TITLES = {
 const DESCRIPTIONS = {
   home: "MBTECH NG in Ikorodu, Lagos: professional tech training, digital solutions, solar and electrical services, gadgets and talent opportunities.",
   courses: "Explore hands-on professional courses in web development, data science, product design and engineering at MBTECH NG.",
+  solar: "Request a solar installation, repair or upgrade quote in Lagos from MBTECH NG.",
   store: "Shop gadgets, solar inverters, power banks, accessories and technology products from MBTECH NG.",
   connect: "Discover internships, NYSC opportunities, freelance gigs and technology jobs with MBTECH Talent Connect.",
   info: "Read MBTECH NG news, events, technology updates and academy announcements.",

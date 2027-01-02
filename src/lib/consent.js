@@ -107,6 +107,7 @@ export function track(event, params = {}) {
   const metaParams = {
     currency: params.currency || 'NGN',
     value: Number(params.value || 0),
+    ...(event === 'generate_lead' ? { content_category: params.lead_type } : {}),
     content_ids: params.item_id ? [String(params.item_id)] : undefined,
     content_name: params.item_name || undefined,
     search_string: params.search || undefined,

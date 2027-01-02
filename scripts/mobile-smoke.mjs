@@ -241,6 +241,16 @@ async function runEngine(engineName, browserType) {
             `${label}: footer content is reachable at page bottom`,
             JSON.stringify(footer),
           );
+          for (const source of ['home', 'store']) {
+            await page.evaluate((view) => { location.hash = view; }, source);
+            const entry = page.locator('#view-' + source + ' a[href="#solar"]');
+            await entry.waitFor({ state: 'visible', timeout: 5000 });
+            await entry.evaluate((link) => link.click());
+            await page.locator('#solar-quote').waitFor({ state: 'visible', timeout: 5000 });
+            const bounds = await page.locator('#sq-area').boundingBox();
+            record(bounds && bounds.x >= 0 && bounds.x + bounds.width <= viewport.width + 1,
+              label + ': solar quote fits from ' + source, JSON.stringify(bounds));
+          }
           record(pageErrors.length === 0, `${label}: no uncaught page errors`, pageErrors.join(' | '));
         } catch (error) {
           record(false, label, error.stack || error.message);
@@ -272,3 +282,4 @@ if (failures.length) {
   }
   process.exitCode = 1;
 }
+
