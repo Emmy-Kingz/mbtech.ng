@@ -1,0 +1,32 @@
+name: Verify restricted Firebase worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mbtech-firebase-worker-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: node scripts/verify-firebase-worker.mjs
+        env:
+          FIREBASE_WORKER_EMAIL: ${{ secrets.FIREBASE_WORKER_EMAIL }}
+          FIREBASE_WORKER_PASSWORD: ${{ secrets.FIREBASE_WORKER_PASSWORD }}
+          FIREBASE_WEB_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
