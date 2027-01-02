@@ -65,6 +65,16 @@ The CRM is available at `/crm.html`.
 - Super-admin-only order deletion.
 - Chatbot follow-up capture and CRM management.
 
+### Email Automation (Brevo)
+
+- GitHub Actions worker at `.github/workflows/brevo-crm.yml`, gated by `BREVO_DRAFTS_ENABLED=true` and limited to `main`.
+- Scheduled four times daily, with manual dispatch available from GitHub Actions.
+- Mirrors existing Brevo list contacts into a Firestore CRM snapshot; the snapshot does not grant marketing consent.
+- Requests double opt-in only for legacy leads with explicit affirmative consent metadata.
+- Builds Brevo campaign drafts for supported queued publication jobs and handles queued contact-removal requests. The worker does not send campaigns.
+- Brevo API credentials are stored in GitHub Actions Secrets. The worker requires `BREVO_API_KEY`, `FIREBASE_WORKER_EMAIL`, and `FIREBASE_WORKER_PASSWORD`; non-secret IDs and sender/template settings use repository variables.
+- Hosted runner egress addresses change. If Brevo IP blocking is enabled, a stable egress address or maintained runner allowlist is required.
+
 ### Server and Payment Infrastructure
 
 - Firebase Authentication for real staff/customer accounts.
@@ -75,7 +85,7 @@ The CRM is available at `/crm.html`.
 - Paystack signature verification in a Cloud Function.
 - Server-side order re-pricing against Firestore catalog data.
 - Firestore order status updates only after valid verified payment events.
-- Firebase Functions runtime configured for Node.js 20.
+- Firebase Functions runtime configured for Node.js 24.
 - Admin and super-admin roles managed through server-backed Firebase authorization.
 
 ## Technology Stack
@@ -178,7 +188,7 @@ npm run test:mobile
 - `test:a11y` and `test:mobile` use a local Vite preview. Browser tests block Firebase and Paystack network requests.
 - `check:performance` enforces a static-JavaScript budget and checks that the assistant stays out of the initial page bundle.
 - `check:seo` inspects built HTML, structured data, robots.txt, sitemap.xml and the Pages custom-domain file.
-- GitHub Actions checks these items before Pages deployment. A separate workflow checks the live public routes after a successful deployment and on a daily schedule.
+- GitHub Actions checks these items before Pages deployment. A separate workflow checks the live public routes after a successful deployment and on a daily schedule. The deploy workflow also publishes the built `dist/` files to `gh-pages` with `rsync --delete`, removing stale generated assets; `gh-pages` is a deployment output, not a source mirror.
 
 The Cloud Functions runtime is Node.js 24. These checks intentionally avoid production writes and paid monitoring services. Functions deployment is deliberately not part of GitHub Pages release: Cloud Functions deployment requires Firebase Blaze billing. Run the emulator webhook test before any separately approved staging deployment.
 
@@ -308,7 +318,7 @@ Production deployments happen by merging validated changes into `main`. The live
 - `public/CNAME` with `mbtech.com.ng`
 - GitHub Pages source set to GitHub Actions
 - HTTPS/custom-domain certificate settings
-- A `live-backup` branch for rollback
+- `gh-pages` contains the generated static site and is rebuilt from `main` by the deployment workflow; do not edit it manually.
 
 ## Known Limitations
 
