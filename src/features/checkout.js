@@ -177,8 +177,13 @@ export async function processCheckout(method, btn) {
   }
 
   await withBusy(btn, 'Processing…', async () => {
-    // WhatsApp should open immediately; Firestore persistence must never block checkout.
-    void saveOrder(order, ref).catch((err) => console.warn('Order save failed (continuing via WhatsApp):', err.code || err.message));
+    // Persist first so WhatsApp leads and their order details remain available in the CRM.
+    try {
+      await saveOrder(order, ref);
+    } catch {
+      toast('Could not save your order. Please retry or contact us on WhatsApp.', 'error');
+      return;
+    }
     finish();
     track('generate_lead', {
       transaction_id: ref,
