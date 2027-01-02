@@ -134,14 +134,24 @@ export function initForms() {
     const phone = normalizePhone(val('sq-phone'));
     const area = val('sq-area');
     const load = val('sq-load');
-    if (name.length < 2 || area.length < 2 || load.length < 3 || !phone) {
-      error.textContent = 'Check your name, area, appliances and Nigerian mobile number.';
+    const appliances = Array.from(quote.querySelectorAll('[name="sq-appliance"]:checked'))
+      .map((input) => input.value);
+    if (name.length < 2 || area.length < 2 || !phone || (!appliances.length && load.length < 3)) {
+      error.textContent = 'Check your name, area, Nigerian mobile number, and select an appliance or add a note.';
       return;
     }
     error.textContent = '';
-    const details = `Solar quote | ${val('sq-service')} | Area: ${area} | Load: ${load}`;
+    const details = [
+      'Solar quote request',
+      `Service: ${val('sq-service')}`,
+      `Area: ${area}`,
+      ...(appliances.length ? ['Requirements:', ...appliances.map((item) => `• ${item}`)] : []),
+      ...(load ? [`Backup time / other details: ${load}`] : []),
+    ].join('\n');
     const campaign = new URLSearchParams(location.search).get('utm_campaign');
-    const opportunity = campaign === 'solar_lagos_jan2027' ? details + ' | Campaign: solar_lagos_jan2027' : details;
+    const opportunity = campaign === 'solar_lagos_jan2027'
+      ? `${details}\nCampaign: solar_lagos_jan2027`
+      : details;
     await withBusy(submit, 'Saving…', async () => {
       try {
         await addDoc(col(COLLECTIONS.leads), { type: 'request', name, phone, opportunity, status: 'Pending', createdAt: serverTimestamp() });
