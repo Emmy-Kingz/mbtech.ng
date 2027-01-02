@@ -18,14 +18,17 @@ const auth = getAuth(app), db = getFirestore(app);
 const base = 'artifacts/mbtech-public-store/public/data/';
 const client = brevoClient(env.BREVO_API_KEY);
 let failures = 0, drafted = 0, synced = 0, doiRequested = 0, removed = 0;
+let phase = 'Firebase authentication';
 try {
   await signInWithEmailAndPassword(auth,env.FIREBASE_WORKER_EMAIL,env.FIREBASE_WORKER_PASSWORD);
+  phase = 'Brevo contact read';
   // Mirror the existing confirmed Brevo list for CRM display. This is not send authority.
   const confirmedEmails = new Set();
   for (let offset=0;offset<2000;offset+=100) {
     const page=await client.listContacts(config.listId,offset);
     if (!Array.isArray(page.contacts)) throw new Error('Unexpected Brevo contact response');
     for (const contact of page.contacts) {
+      phase = 'Firebase CRM contact snapshot write';
       const row=contactSnapshot(contact,config.listId);
       if(!row) continue;
       await setDoc(doc(db,base+'mbtech_brevo_contacts',String(row.brevoId)),{...row,syncedAt:serverTimestamp()});
@@ -37,15 +40,18 @@ try {
 
   // Historical lead records are eligible only when they contain affirmative consent
   // metadata. Legacy records without this evidence are deliberately excluded.
+  phase = 'Consent evidence lookup';
   let consentCursor;
   for(let page=0;page<20;page++) {
     const constraints=[where('marketingOptIn','==',true),...(consentCursor?[startAfter(consentCursor)]:[]),limit(100)];
+    phase = 'Consent evidence lookup';
     const consentedLeads=await getDocs(query(collection(db,base+'mbtech_connect_leads'),...constraints));
     for(const leadDoc of consentedLeads.docs) {
     const lead=leadDoc.data();
     const email=String(lead.email||'').trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !lead.marketingConsentAt || !['contact-form','talent-form','legacy-verified'].includes(lead.marketingConsentSource)) continue;
     const emailHash=createHash('sha256').update(email).digest('hex');
+    phase = 'Sync ledger lookup';
     const existing=await getDocs(query(collection(db,base+'mbtech_brevo_sync'),where('emailHash','==',emailHash),limit(1)));
     if(existing.size || confirmedEmails.has(email)) continue;
     const templateId=Number(env.BREVO_DOI_TEMPLATE_ID);
@@ -55,6 +61,7 @@ try {
     }
     const syncRef=doc(db,base+'mbtech_brevo_sync',leadDoc.id);
     await setDoc(syncRef,{emailHash,status:'processing',updatedAt:serverTimestamp()});
+    phase = 'Brevo double opt-in request';
     await client.createDoiContact({
       email,
       includeListIds:[config.listId],
@@ -70,6 +77,7 @@ try {
   }
   // Claim before calling the external API. Ambiguous failures stay "processing"
   // and require manual reconciliation instead of creating duplicate campaigns.
+  phase = 'Email job lookup';
   const jobs=await getDocs(query(collection(db,base+'mbtech_email_jobs'),where('status','==','queued'),limit(20)));
   for(const snapshot of jobs.docs) {
     const job={id:snapshot.id,...snapshot.data()};
@@ -114,7 +122,7 @@ try {
   console.log(JSON.stringify({drafted,synced,doiRequested,removed,failures,mode}));
   if(failures)process.exitCode=1;
 } catch {
-  console.error('Brevo worker stopped; check configuration and provider access. No sends are supported.');
+  console.error('Brevo worker stopped during ' + phase + '; check the relevant account access or Firebase rules. No campaign sends are supported.');
   process.exitCode=1;
 } finally {
   await signOut(auth).catch(()=>{});
