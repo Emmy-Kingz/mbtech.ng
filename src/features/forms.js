@@ -124,6 +124,40 @@ export function initForms() {
     toast('If that account exists, a reset link is on its way.');
   });
 
+  const quote = $('solar-quote');
+  quote.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const submit = quote.querySelector('button[type="submit"]');
+    if (submit.disabled || quote.classList.contains('hidden-safely')) return;
+    const error = $('sq-error');
+    const name = val('sq-name');
+    const phone = normalizePhone(val('sq-phone'));
+    const area = val('sq-area');
+    const load = val('sq-load');
+    if (name.length < 2 || area.length < 2 || load.length < 3 || !phone) {
+      error.textContent = 'Check your name, area, appliances and Nigerian mobile number.';
+      return;
+    }
+    error.textContent = '';
+    const details = `Solar quote | ${val('sq-service')} | Area: ${area} | Load: ${load}`;
+    const campaign = new URLSearchParams(location.search).get('utm_campaign');
+    const opportunity = campaign === 'solar_lagos_jan2027' ? details + ' | Campaign: solar_lagos_jan2027' : details;
+    await withBusy(submit, 'Saving…', async () => {
+      try {
+        await addDoc(col(COLLECTIONS.leads), { type: 'request', name, phone, opportunity, status: 'Pending', createdAt: serverTimestamp() });
+      } catch {
+        error.textContent = 'Your request wasn’t saved. Please try again or call 0708 467 2771.';
+        return;
+      }
+      quote.reset();
+      quote.classList.add('hidden-safely');
+      $('sq-chat').href = waLink(WHATSAPP_NUM, `Hello MBTECH, I requested a quote. ${details}`);
+      $('sq-success').classList.remove('hidden-safely');
+      $('sq-success').focus();
+      track('generate_lead', { lead_type: 'solar_quote' });
+    });
+  });
+
   // ---- Quick request / solar assessment ----
   const requestType = $('req-type');
   const solarSwapFields = $('solar-swap-fields');
@@ -162,7 +196,7 @@ export function initForms() {
     await withBusy(e.target.querySelector('button[type="submit"]'), 'Sending…', async () => {
       try {
         await addDoc(col(COLLECTIONS.leads), { type: 'request', name, phone, opportunity, status: 'Pending', createdAt: serverTimestamp() });
-      } catch (err) { console.warn('Lead save failed:', err.code || err.message); }
+      } catch { return toast('Request not saved. Please retry or contact us on WhatsApp.', 'error'); }
       track('generate_lead', { lead_type: selectedType === 'solar-swap' ? 'solar_swap' : 'request' });
       e.target.reset();
       solarSwapFields?.classList.add('hidden-safely');
@@ -262,4 +296,3 @@ export function clearSelectedGig() {
   $('selectedGigAlert').classList.add('hidden-safely');
   $('tf-opportunity').value = 'General Talent Pool';
 }
-
