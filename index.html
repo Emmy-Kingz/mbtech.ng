@@ -312,6 +312,7 @@
                             <div class="w-14 h-14 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform"><i data-lucide="zap" class="w-7 h-7"></i></div>
                             <h3 class="text-lg font-black mb-2 min-h-[56px] flex items-start">Solar &amp; Electrical Services</h3>
                             <p class="text-slate-500 text-xs mb-5 leading-relaxed min-h-[54px]">Reliable installation, maintenance, upgrade and cleaning solutions for homes and businesses.</p>
+                            <a href="#solar" class="mb-3 flex items-center justify-between rounded-xl bg-brand-purple px-4 py-3 text-sm font-bold text-white hover:bg-purple-800">Get a solar quote <i data-lucide="zap" class="h-4 w-4"></i></a>
                             <details class="service-menu group/menu mt-auto">
                                 <summary class="flex items-center justify-between gap-3 cursor-pointer list-none rounded-xl border border-purple-100 bg-purple-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-purple-700">
                                     <span>View services</span><i data-lucide="chevron-down" class="service-chevron w-4 h-4 transition-transform"></i>
@@ -578,12 +579,13 @@
         <section id="view-solar" class="page-view flex-1 bg-brand-dark text-white">
             <div class="mx-auto grid max-w-6xl items-center gap-5 px-4 py-6 md:grid-cols-2 md:gap-12 md:py-16">
                 <div>
-                    <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-orange-400"><i data-lucide="sun" aria-hidden="true"></i> MBTECH Solar · Lagos</p>
-                    <h1 class="mt-3 text-3xl font-extrabold tracking-tight md:text-5xl">Get a solar quote</h1>
+                    <p class="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-amber-300"><i data-lucide="sun" aria-hidden="true"></i> MBTECH Solar · Lagos</p>
+                    <h1 class="mt-3 text-3xl font-extrabold tracking-tight md:text-5xl">Get a <span class="text-emerald-300">solar quote</span></h1>
                     <p class="mt-3 max-w-md text-slate-200">Tell us what needs to stay on during a power cut. Our team will contact you to discuss sizing and pricing.</p>
+                    <img loading="lazy" decoding="async" src="/img/academy-solar.svg" alt="Solar panels and inverter at sunrise" width="800" height="448" class="mt-7 hidden w-full max-w-md rounded-[2rem] border border-slate-700 shadow-xl md:block">
                 </div>
                 <div class="min-w-0 rounded-3xl bg-white p-5 text-slate-900 shadow-xl sm:p-7">
-                    <form id="solar-quote" class="grid min-w-0 gap-4 text-sm font-bold">
+                    <form id="solar-quote" class="grid min-w-0 grid-cols-1 gap-4 text-sm font-bold">
                         <label>What do you need?
                             <select id="sq-service" class="mt-1.5 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base font-medium text-slate-900 focus:ring-2 focus:ring-brand-green"><option>New solar installation</option><option>Upgrade or repair</option><option>Replace an existing system</option></select>
                         </label>
@@ -629,6 +631,7 @@
                         <p class="text-base sm:text-lg text-slate-300 mb-8 max-w-lg mx-auto md:mx-0 leading-relaxed">
                             Premium gadgets, high-capacity solar energy solutions, and expert installations. Add items to cart and checkout securely.
                         </p>
+                        <a href="#solar" class="mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 px-6 py-3 font-bold text-emerald-200 transition-colors hover:bg-emerald-900 md:w-fit"><i data-lucide="sun" class="h-5 w-5"></i> Get a solar quote</a>
                         <button data-action="open-modal" data-modal="requestModal" class="bg-brand-green hover:bg-emerald-600 px-6 py-3 rounded-xl font-bold flex items-center justify-center md:justify-start gap-2 w-full md:w-auto shadow-lg transition-colors">
                             <i data-lucide="shopping-bag" class="w-5 h-5"></i> Request Custom Product
                         </button>
