@@ -121,8 +121,9 @@ try {
   }
   console.log(JSON.stringify({drafted,synced,doiRequested,removed,failures,mode}));
   if(failures)process.exitCode=1;
-} catch {
-  console.error('Brevo worker stopped during ' + phase + '; check the relevant account access or Firebase rules. No campaign sends are supported.');
+} catch (error) {
+  const status = error instanceof Error && /^Brevo HTTP [1-5][0-9]{2}$/.test(error.message) ? ' (' + error.message + ')' : '';
+  console.error('Brevo worker stopped during ' + phase + status + '; check the relevant account access or Firebase rules. No campaign sends are supported.');
   process.exitCode=1;
 } finally {
   await signOut(auth).catch(()=>{});
